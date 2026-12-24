@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
+  type GetPromptResult,
   ListPromptsRequestSchema,
   GetPromptRequestSchema
 } from '@modelcontextprotocol/sdk/types.js';
@@ -15,18 +16,21 @@ import {
 } from '../types/index.js';
 import { createRequestId, sanitizeError } from '../types/schemas.js';
 
+type PromptArgs = Record<string, z.ZodString | z.ZodOptional<z.ZodString>>;
+const promptInstances = new WeakMap<McpServer['server'], Map<string, BasePrompt>>();
+
 /**
  * Abstract base class for all FDA MCP prompts with hybrid registration
  */
-export abstract class BasePrompt<TParams = Record<string, unknown>> {
+export abstract class BasePrompt<TParams = unknown> {
   protected promptName: string;
   protected description: string;
-  protected argsSchema: Record<string, z.ZodSchema>;
+  protected argsSchema: PromptArgs;
 
   constructor(
     promptName: string,
     description: string,
-    argsSchema: Record<string, z.ZodSchema>
+    argsSchema: PromptArgs
   ) {
     this.promptName = promptName;
     this.description = description;
@@ -63,88 +67,46 @@ export abstract class BasePrompt<TParams = Record<string, unknown>> {
    * Register this prompt with hybrid approach
    */
   register(server: McpServer): void {
-    // Modern registration
-    this.registerModern(server);
-
-    // Legacy registration
-    this.registerLegacy(server);
-  }
-
-  /**
-   * Modern API registration
-   */
-  private registerModern(server: McpServer): void {
-    try {
-      if ('registerPrompt' in server && typeof server.registerPrompt === 'function') {
-        const argsSchemaShape = Object.fromEntries(
-          Object.entries(this.argsSchema).map(([key, schema]) => [
-            key, 'shape' in schema ? schema.shape : {}
-          ])
-        );
-
-        (server as any).registerPrompt(this.promptName, {
-          description: this.description,
-          argsSchema: argsSchemaShape
-        }, async (args: any) => {
-          return this.safeExecute(args);
-        });
-      }
-    } catch (error) {
-      // Modern registration might fail on older servers, that's OK
-      this.log('warn', `Modern prompt registration failed for ${this.promptName}`, { error });
+    if (typeof server.registerPrompt !== 'function') {
+      this.registerLegacy(server);
+      return;
     }
+
+    const execute = async (args: unknown): Promise<GetPromptResult> => ({
+      ...await this.safeExecute(args)
+    });
+    server.registerPrompt(this.promptName, {
+      description: this.description,
+      argsSchema: this.argsSchema
+    }, execute);
   }
 
   /**
    * Legacy API registration
    */
   private registerLegacy(server: McpServer): void {
-    const underlyingServer = this.getUnderlyingServer(server);
+    const underlyingServer = server.server;
+    if (!underlyingServer) return;
 
-    if (underlyingServer && underlyingServer.setRequestHandler) {
-      try {
-        // We need to track all prompts for the list handler
-        if (!underlyingServer._fdaPrompts) {
-          underlyingServer._fdaPrompts = new Map();
-
-          // Register the list handler once
-          underlyingServer.setRequestHandler(ListPromptsRequestSchema, () => ({
-            prompts: Array.from(underlyingServer._fdaPrompts.values())
-          }));
-
-          // Register the get handler once
-          underlyingServer.setRequestHandler(GetPromptRequestSchema, async (request: any) => {
-            const { name, arguments: args } = request.params;
-            const promptInstance = underlyingServer._fdaPromptInstances?.get(name);
-
-            if (promptInstance) {
-              return promptInstance.safeExecute(args || {});
-            }
-
-            throw new Error(`Prompt not found: ${name}`);
-          });
-
-          // Track prompt instances for execution
-          underlyingServer._fdaPromptInstances = new Map();
-        }
-
-        // Add this prompt to the collections
-        underlyingServer._fdaPrompts.set(this.promptName, this.getLegacyPromptSchema());
-        underlyingServer._fdaPromptInstances.set(this.promptName, this);
-
-      } catch (error) {
-        this.log('error', `Legacy prompt registration failed for ${this.promptName}`, { error });
+    try {
+      let prompts = promptInstances.get(underlyingServer);
+      if (!prompts) {
+        const registry = new Map<string, BasePrompt>();
+        underlyingServer.setRequestHandler(ListPromptsRequestSchema, () => ({
+          prompts: Array.from(registry.values(), prompt => prompt.getLegacyPromptSchema())
+        }));
+        underlyingServer.setRequestHandler(GetPromptRequestSchema, async ({ params }) => {
+          const prompt = registry.get(params.name);
+          if (!prompt) throw new Error(`Prompt not found: ${params.name}`);
+          return { ...await prompt.safeExecute(params.arguments || {}) };
+        });
+        prompts = registry;
+        promptInstances.set(underlyingServer, prompts);
       }
-    } else {
-      this.log('warn', `Unable to access underlying server for legacy registration of ${this.promptName}`);
+      prompts.set(this.promptName, this);
+    } catch (error) {
+      this.log('warn', `Legacy prompt registration failed for ${this.promptName}`, { error });
     }
-  }
-
-  /**
-   * Get the underlying server instance for legacy registration
-   */
-  private getUnderlyingServer(server: McpServer): any {
-    return (server as any)._server || (server as any).server || server;
   }
 
   /**
@@ -187,10 +149,10 @@ export abstract class BasePrompt<TParams = Record<string, unknown>> {
       throw new Error('Parameters must be an object');
     }
 
-    const validated: any = {};
+    const validated: Record<string, unknown> = {};
 
     for (const [key, schema] of Object.entries(this.argsSchema)) {
-      const value = (params as any)[key];
+      const value = (params as Record<string, unknown>)[key];
       const result = schema.safeParse(value);
 
       if (!result.success) {
@@ -201,7 +163,7 @@ export abstract class BasePrompt<TParams = Record<string, unknown>> {
       validated[key] = result.data;
     }
 
-    return validated;
+    return validated as TParams;
   }
 
   /**
@@ -215,7 +177,7 @@ export abstract class BasePrompt<TParams = Record<string, unknown>> {
   /**
    * Log prompt execution for debugging
    */
-  protected log(level: 'info' | 'error' | 'warn' | 'debug', message: string, data?: any): void {
+  protected log(level: 'info' | 'error' | 'warn' | 'debug', message: string, data?: unknown): void {
     const timestamp = new Date().toISOString();
     const logEntry = {
       timestamp,
@@ -267,7 +229,7 @@ export abstract class BasePrompt<TParams = Record<string, unknown>> {
   /**
    * Get prompt arguments schema
    */
-  getArgsSchema(): Record<string, z.ZodSchema> {
+  getArgsSchema(): PromptArgs {
     return this.argsSchema;
   }
 }

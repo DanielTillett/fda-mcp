@@ -7,6 +7,19 @@ import { BaseResource, ResourceContent } from './base.js';
 import { logger } from '../logging/index.js';
 import { FdaApiClient, getSharedFdaClient } from '../api/client.js';
 
+interface Shortage {
+  package_ndc?: string;
+  presentation?: string;
+  therapeutic_category?: string[];
+  resolved_note?: string;
+  status?: string;
+  generic_name?: string;
+  proprietary_name?: string;
+  company_name?: string;
+  update_date?: string;
+  change_date?: string;
+}
+
 export class CurrentShortagesResource extends BaseResource {
   private fdaClient: FdaApiClient;
 
@@ -33,7 +46,7 @@ export class CurrentShortagesResource extends BaseResource {
         requestId,
         { timeout: 15000 }
       );
-      const shortageData = (shortageResponse?.results || []) as Array<Record<string, any>>;
+      const shortageData = (shortageResponse?.results || []) as Shortage[];
       const totalMatching = (shortageResponse?.meta?.results as { total?: number } | undefined)?.total ?? shortageData.length;
 
       const therapeuticAreas = this.analyzeTherapeuticAreas(shortageData);
@@ -53,7 +66,7 @@ export class CurrentShortagesResource extends BaseResource {
         isReturnedListTruncated,
         dataSource: 'FDA Drug Shortage Database (OpenFDA)',
 
-        currentShortages: returnedList.map((shortage: any) => ({
+        currentShortages: returnedList.map((shortage) => ({
           productName: shortage.proprietary_name || shortage.generic_name || 'Unknown Product',
           genericName: shortage.generic_name || 'Not specified',
           ndc: shortage.package_ndc || 'Not available',
@@ -69,9 +82,9 @@ export class CurrentShortagesResource extends BaseResource {
         sampleTherapeuticImpact: therapeuticAreas,
 
         recentUpdatesInSample: [...shortageData]
-          .sort((a: any, b: any) => new Date(b.update_date || b.change_date || 0).getTime() - new Date(a.update_date || a.change_date || 0).getTime())
+          .sort((a, b) => new Date(b.update_date || b.change_date || 0).getTime() - new Date(a.update_date || a.change_date || 0).getTime())
           .slice(0, 10)
-          .map((shortage: any) => ({
+          .map((shortage) => ({
             productName: shortage.proprietary_name || shortage.generic_name,
             genericName: shortage.generic_name,
             status: shortage.status,
@@ -147,7 +160,7 @@ export class CurrentShortagesResource extends BaseResource {
     }
   }
 
-  private categorizeShortagesByStatus(shortages: any[]): Record<string, number> {
+  private categorizeShortagesByStatus(shortages: Shortage[]): Record<string, number> {
     const statusCounts: Record<string, number> = {};
     shortages.forEach(shortage => {
       const status = shortage.status || 'Unknown';
@@ -156,7 +169,7 @@ export class CurrentShortagesResource extends BaseResource {
     return statusCounts;
   }
 
-  private analyzeTherapeuticAreas(shortages: any[]): any {
+  private analyzeTherapeuticAreas(shortages: Shortage[]) {
     const genericGroups: Record<string, number> = {};
     shortages.forEach(shortage => {
       const generic = shortage.generic_name;

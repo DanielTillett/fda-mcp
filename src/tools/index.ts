@@ -2,6 +2,7 @@
  * Tool registry and management for FDA MCP Server
  */
 
+import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { BaseTool } from './base.js';
 import { FdaInfoTool } from './fda-info.js';
@@ -40,12 +41,12 @@ export class FdaToolRegistry implements ToolRegistry {
 
   private initializeTools(): void {
     // Register unified compatibility tool + focused oncology/pharma research tools
-    this.register(new FdaInfoTool() as any);
-    this.register(new ResolveDrugTool() as any);
-    this.register(new GetLabelSectionsTool() as any);
-    this.register(new CompareLabelsTool() as any);
-    this.register(new SummariseAdverseEventsTool() as any);
-    this.register(new GetApprovalHistoryTool() as any);
+    this.register(new FdaInfoTool());
+    this.register(new ResolveDrugTool());
+    this.register(new GetLabelSectionsTool());
+    this.register(new CompareLabelsTool());
+    this.register(new SummariseAdverseEventsTool());
+    this.register(new GetApprovalHistoryTool());
 
     logger.info('Tool registry initialized', {
       toolCount: this.tools.size,
@@ -131,20 +132,17 @@ export class FdaToolRegistry implements ToolRegistry {
     return paginationService.paginateArray(allTools, request);
   }
 
-  private unwrapZodObject(schema: any): any {
-    let current = schema;
-    while (current && typeof current.innerType === 'function') {
-      current = current.innerType();
-    }
-    return current;
+  private unwrapZodObject(schema: z.ZodTypeAny): z.ZodRawShape | undefined {
+    while (schema instanceof z.ZodEffects) schema = schema.innerType();
+    return schema instanceof z.ZodObject ? schema.shape : undefined;
   }
 
-  private extractSchemaDefinition(schema: any): Record<string, unknown> {
+  private extractSchemaDefinition(schema: z.ZodTypeAny): Record<string, unknown> {
     try {
       const unwrapped = this.unwrapZodObject(schema);
-      if (unwrapped && 'shape' in unwrapped) {
+      if (unwrapped) {
         const shape: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(unwrapped.shape)) {
+        for (const [key, value] of Object.entries(unwrapped)) {
           shape[key] = {
             type: this.getZodType(value),
             description: this.getZodDescription(value)
@@ -153,7 +151,7 @@ export class FdaToolRegistry implements ToolRegistry {
         return {
           type: 'object',
           properties: shape,
-          required: this.getRequiredFields(unwrapped)
+          required: this.getRequiredFields(schema)
         };
       }
       return { type: 'object' };
@@ -165,7 +163,7 @@ export class FdaToolRegistry implements ToolRegistry {
     }
   }
 
-  private getZodType(zodSchema: any): string {
+  private getZodType(zodSchema: z.ZodTypeAny): string {
     if (!zodSchema || typeof zodSchema !== 'object') return 'unknown';
 
     const typeName = zodSchema.constructor?.name || 'unknown';
@@ -183,7 +181,7 @@ export class FdaToolRegistry implements ToolRegistry {
     }
   }
 
-  private getZodDescription(zodSchema: any): string | undefined {
+  private getZodDescription(zodSchema: z.ZodTypeAny): string | undefined {
     try {
       return zodSchema._def?.description;
     } catch {
@@ -191,14 +189,14 @@ export class FdaToolRegistry implements ToolRegistry {
     }
   }
 
-  private getRequiredFields(schema: any): string[] {
+  private getRequiredFields(schema: z.ZodTypeAny): string[] {
     try {
       const unwrapped = this.unwrapZodObject(schema);
-      const shape = unwrapped?.shape;
+      const shape = unwrapped;
       if (shape && typeof shape === 'object') {
         const required: string[] = [];
         for (const [key, value] of Object.entries(shape)) {
-          const typeName = (value as any)?._def?.typeName || '';
+          const typeName = value._def?.typeName || '';
           if (!typeName.includes('Optional') && !typeName.includes('Default')) {
             required.push(key);
           }
@@ -219,7 +217,7 @@ export class FdaToolRegistry implements ToolRegistry {
         try {
           // Check if tool has a health check method
           if ('healthCheck' in tool && typeof tool.healthCheck === 'function') {
-            const isHealthy = await (tool as any).healthCheck(requestId);
+            const isHealthy = await tool.healthCheck(requestId);
             results[name] = isHealthy;
           } else {
             // Default to true if no health check method
@@ -254,18 +252,18 @@ export class FdaToolRegistry implements ToolRegistry {
   }
 
   public getStats(): Record<string, unknown> {
-    const stats: Record<string, unknown> = {
+    const stats = {
       toolCount: this.tools.size,
-      tools: {}
+      tools: {} as Record<string, unknown>
     };
 
     for (const [name, tool] of this.tools) {
       try {
         // Get tool-specific stats if available
         if ('getStats' in tool && typeof tool.getStats === 'function') {
-          (stats.tools as any)[name] = (tool as any).getStats();
+          stats.tools[name] = tool.getStats();
         } else {
-          (stats.tools as any)[name] = {
+          stats.tools[name] = {
             name: tool.getName(),
             description: tool.getDescription()
           };
@@ -276,7 +274,7 @@ export class FdaToolRegistry implements ToolRegistry {
           operation: 'getStats'
         });
 
-        (stats.tools as any)[name] = { error: 'Failed to get stats' };
+        stats.tools[name] = { error: 'Failed to get stats' };
       }
     }
 
@@ -290,7 +288,7 @@ export class FdaToolRegistry implements ToolRegistry {
       try {
         // Clear cache if tool supports it
         if ('clearCache' in tool && typeof tool.clearCache === 'function') {
-          (tool as any).clearCache(requestId);
+          tool.clearCache(requestId);
           clearedCount++;
         }
       } catch (error) {
@@ -317,7 +315,7 @@ export class FdaToolRegistry implements ToolRegistry {
       try {
         // Call dispose if tool supports it
         if ('dispose' in tool && typeof tool.dispose === 'function') {
-          (tool as any).dispose();
+          tool.dispose();
         }
       } catch (error) {
         logger.error(`Failed to dispose tool ${name}`, error as Error, {

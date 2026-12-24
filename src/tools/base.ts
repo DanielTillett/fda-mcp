@@ -3,7 +3,7 @@
  */
 
 import { z } from 'zod';
-import { ServerResult } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   ToolDefinition,
@@ -98,7 +98,7 @@ export class ToolCancellationToken implements CancellationToken {
 /**
  * Abstract base class for all FDA MCP tools
  */
-export abstract class BaseTool<TParams = Record<string, unknown>> {
+export abstract class BaseTool<TParams = unknown> {
   protected toolName: string;
   protected description: string;
   protected schema: z.ZodSchema;
@@ -133,7 +133,7 @@ export abstract class BaseTool<TParams = Record<string, unknown>> {
     }
     const schemaShape = base instanceof z.ZodObject ? base.shape : {};
 
-    (server as any).tool(
+    server.tool(
       this.toolName,
       this.description,
       schemaShape,
@@ -143,7 +143,7 @@ export abstract class BaseTool<TParams = Record<string, unknown>> {
         idempotentHint: true,
         openWorldHint: true
       },
-      async (args: any, extra?: { signal?: AbortSignal }) => {
+      async (args: unknown, extra?: { signal?: AbortSignal }) => {
         return this.safeExecute(args, extra?.signal);
       }
     );
@@ -152,7 +152,7 @@ export abstract class BaseTool<TParams = Record<string, unknown>> {
   /**
    * Safely execute the tool with error handling and validation
    */
-  private async safeExecute(params: unknown, parentSignal?: AbortSignal): Promise<ServerResult> {
+  private async safeExecute(params: unknown, parentSignal?: AbortSignal): Promise<CallToolResult> {
     const requestId = createRequestId();
     const startTime = Date.now();
     const cancellationToken = new ToolCancellationToken(parentSignal);
@@ -258,14 +258,10 @@ export abstract class BaseTool<TParams = Record<string, unknown>> {
 
       // Create MCP-compliant validation error
       const mcpError = new Error(`MCP schema validation failed: ${errors.join(', ')}`);
-      (mcpError as any).code = 'INVALID_PARAMS';
-      (mcpError as any).data = {
-        validationErrors: errors,
-        receivedParams: params,
-        toolName: this.toolName
-      };
-
-      throw mcpError;
+      throw Object.assign(mcpError, {
+        code: 'INVALID_PARAMS',
+        data: { validationErrors: errors, receivedParams: params, toolName: this.toolName }
+      });
     }
 
     return result.data;
@@ -363,7 +359,7 @@ export abstract class BaseTool<TParams = Record<string, unknown>> {
   protected formatSuccessResponse(
     data: Record<string, unknown>,
     metadata?: { executionTime: number; requestId: string; cancelled?: boolean }
-  ): ServerResult {
+  ): CallToolResult {
     return {
       content: [
         {
@@ -390,7 +386,7 @@ export abstract class BaseTool<TParams = Record<string, unknown>> {
     error: string,
     code?: string,
     requestId?: string
-  ): ServerResult {
+  ): CallToolResult {
     return {
       isError: true,
       content: [

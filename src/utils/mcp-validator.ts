@@ -44,7 +44,7 @@ export class McpValidationService {
   /**
    * Validate incoming JSON-RPC request
    */
-  public validateRequest(request: unknown): ValidationResult<any> {
+  public validateRequest(request: unknown): ValidationResult<unknown> {
     const validation = validateMcpData(JsonRpcRequestSchema, request, 'JSON-RPC request');
 
     if (!validation.success) {
@@ -77,7 +77,7 @@ export class McpValidationService {
   /**
    * Validate MCP-specific request requirements
    */
-  private validateMcpRequest(request: any): ValidationResult<any> {
+  private validateMcpRequest(request: { jsonrpc: string; method: string; params?: unknown }): ValidationResult<unknown> {
     // Validate JSON-RPC version
     if (request.jsonrpc !== '2.0') {
       return {
@@ -155,7 +155,7 @@ export class McpValidationService {
   /**
    * Validate method-specific parameters
    */
-  private validateMethodParams(method: string, params: any): ValidationResult<any> {
+  private validateMethodParams(method: string, params: unknown): ValidationResult<unknown> {
     try {
       switch (method) {
         case 'tools/call':
@@ -189,7 +189,7 @@ export class McpValidationService {
   /**
    * Validate tool call parameters
    */
-  private validateToolCallParams(params: any): ValidationResult<any> {
+  private validateToolCallParams(params: unknown): ValidationResult<unknown> {
     if (!params || typeof params !== 'object') {
       return {
         success: false,
@@ -198,7 +198,7 @@ export class McpValidationService {
       };
     }
 
-    if (!params.name || typeof params.name !== 'string') {
+    if (!('name' in params) || !params.name || typeof params.name !== 'string') {
       return {
         success: false,
         errors: ['Tool call must include a valid tool name'],
@@ -212,7 +212,7 @@ export class McpValidationService {
   /**
    * Validate prompt get parameters
    */
-  private validatePromptGetParams(params: any): ValidationResult<any> {
+  private validatePromptGetParams(params: unknown): ValidationResult<unknown> {
     if (!params || typeof params !== 'object') {
       return {
         success: false,
@@ -221,7 +221,7 @@ export class McpValidationService {
       };
     }
 
-    if (!params.name || typeof params.name !== 'string') {
+    if (!('name' in params) || !params.name || typeof params.name !== 'string') {
       return {
         success: false,
         errors: ['Prompt request must include a valid prompt name'],
@@ -235,7 +235,7 @@ export class McpValidationService {
   /**
    * Validate resource read parameters
    */
-  private validateResourceReadParams(params: any): ValidationResult<any> {
+  private validateResourceReadParams(params: unknown): ValidationResult<unknown> {
     if (!params || typeof params !== 'object') {
       return {
         success: false,
@@ -244,7 +244,7 @@ export class McpValidationService {
       };
     }
 
-    if (!params.uri || typeof params.uri !== 'string') {
+    if (!('uri' in params) || !params.uri || typeof params.uri !== 'string') {
       return {
         success: false,
         errors: ['Resource read must include a valid URI'],
@@ -268,7 +268,7 @@ export class McpValidationService {
   /**
    * Validate completion parameters
    */
-  private validateCompletionParams(params: any): ValidationResult<any> {
+  private validateCompletionParams(params: unknown): ValidationResult<unknown> {
     if (!params || typeof params !== 'object') {
       return {
         success: false,
@@ -279,7 +279,7 @@ export class McpValidationService {
 
     const required = ['ref', 'argument'];
     for (const field of required) {
-      if (!params[field]) {
+      if (!(field in params) || !Reflect.get(params, field)) {
         return {
           success: false,
           errors: [`Completion request missing required field: ${field}`],
@@ -294,7 +294,7 @@ export class McpValidationService {
   /**
    * Validate logging parameters
    */
-  private validateLoggingParams(params: any): ValidationResult<any> {
+  private validateLoggingParams(params: unknown): ValidationResult<unknown> {
     if (!params || typeof params !== 'object') {
       return {
         success: false,
@@ -303,7 +303,7 @@ export class McpValidationService {
       };
     }
 
-    if (!params.level || typeof params.level !== 'string') {
+    if (!('level' in params) || !params.level || typeof params.level !== 'string') {
       return {
         success: false,
         errors: ['Logging setLevel must include a valid level'],
@@ -326,7 +326,7 @@ export class McpValidationService {
   /**
    * Validate outgoing response
    */
-  public validateResponse(response: unknown): ValidationResult<any> {
+  public validateResponse(response: unknown): ValidationResult<unknown> {
     const validation = validateMcpData(JsonRpcResponseSchema, response, 'JSON-RPC response');
 
     if (!validation.success) {
@@ -358,7 +358,7 @@ export class McpValidationService {
     code: number,
     message: string,
     data?: unknown
-  ): any {
+  ) {
     const response = createMcpErrorResponse(id, code, message, data);
 
     // Validate the error response we're creating
@@ -377,7 +377,7 @@ export class McpValidationService {
   public createSuccessResponse(
     id: string | number | null,
     result: unknown
-  ): any {
+  ) {
     const response = createMcpSuccessResponse(id, result);
 
     // Validate the success response we're creating

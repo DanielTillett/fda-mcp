@@ -3,6 +3,7 @@
  * Live ongoing FDA drug recalls from OpenFDA Drug Enforcement API
  */
 
+import type { FdaRecallRecord } from '../types/fda.js';
 import { BaseResource, ResourceContent } from './base.js';
 import { logger } from '../logging/index.js';
 import { FdaApiClient, getSharedFdaClient } from '../api/client.js';
@@ -24,7 +25,7 @@ interface RecallSummary {
   country: string | null;
 }
 
-function mapRecallRecord(record: Record<string, any>, fallbackClass: string): RecallSummary {
+function mapRecallRecord(record: FdaRecallRecord, fallbackClass: string): RecallSummary {
   return {
     recallNumber: record.recall_number ?? null,
     eventId: record.event_id ?? null,
@@ -100,13 +101,13 @@ export class ActiveRecallsResource extends BaseResource {
       }
 
       const classIRecalls = (classIData?.results || []).map((r) =>
-        mapRecallRecord(r as unknown as Record<string, any>, 'Class I')
+        mapRecallRecord(r as FdaRecallRecord, 'Class I')
       );
       const classIIRecalls = (classIIData?.results || []).map((r) =>
-        mapRecallRecord(r as unknown as Record<string, any>, 'Class II')
+        mapRecallRecord(r as FdaRecallRecord, 'Class II')
       );
       const classIIIRecalls = (classIIIData?.results || []).map((r) =>
-        mapRecallRecord(r as unknown as Record<string, any>, 'Class III')
+        mapRecallRecord(r as FdaRecallRecord, 'Class III')
       );
 
       const classITotal = classIData ? (classIData.metadata?.total ?? classIRecalls.length) : null;

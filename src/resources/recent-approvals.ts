@@ -60,10 +60,10 @@ export class RecentApprovalsResource extends BaseResource {
       let priorityCount = 0;
 
       for (const drug of results) {
-        const drugRecord = drug as any;
+        const drugRecord = drug;
 
         // Find the original approval submission
-        const originalApproval = drugRecord?.submissions?.find((sub: any) =>
+        const originalApproval = drugRecord?.submissions?.find((sub) =>
           sub.submission_type === 'ORIG' && sub.submission_status === 'AP'
         );
 
@@ -95,7 +95,7 @@ export class RecentApprovalsResource extends BaseResource {
         const pharmClass = drugRecord?.openfda?.pharm_class_epc?.[0] || drugRecord?.openfda?.pharm_class_moa?.[0] || 'General Medicine';
 
         // Get real indication from products
-        const indication = drugRecord?.products?.[0]?.active_ingredients?.map((ing: any) => ing.name).join(', ') || genericName;
+        const indication = drugRecord?.products?.[0]?.active_ingredients?.map((ing) => ing.name).join(', ') || genericName;
 
         recentApprovals.push({
           applicationNumber,

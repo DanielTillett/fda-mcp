@@ -4,6 +4,7 @@
  * instead of dumping 1.1M-char full labels.
  */
 
+import type { FdaLabelRecord } from '../types/fda.js';
 import { z } from 'zod';
 import { BaseTool, CancellationToken } from './base.js';
 import { ToolExecutionResult } from '../types/index.js';
@@ -120,7 +121,8 @@ export class GetLabelSectionsTool extends BaseTool<GetLabelSectionsParams> {
       const sections = params.sections ?? DEFAULT_LABEL_SECTIONS;
       const maxChars = params.max_chars_per_section ?? 4000;
 
-      const labels = (response.results as Array<Record<string, any>>).map((rec) => {
+      const labels = response.results.map((record) => {
+        const rec: FdaLabelRecord = { ...record };
         const extracted: Record<string, unknown> = {};
         for (const key of sections) {
           const sec = extractSectionText(rec[key], maxChars);
@@ -269,7 +271,7 @@ export class CompareLabelsTool extends BaseTool<CompareLabelsParams> {
 
         const res = outcome.value;
         queries[drug] = res.effective_query || null;
-        const rec = (res.results[0] as Record<string, any>) || null;
+        const rec: FdaLabelRecord | null = res.results[0] ? { ...res.results[0] } : null;
         if (!rec) {
           drugProfiles.push({ query: drug, found: false });
           for (const sec of sections) {

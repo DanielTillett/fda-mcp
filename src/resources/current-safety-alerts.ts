@@ -3,6 +3,7 @@
  * Provides live boxed-warning labels and ongoing Class I recalls from OpenFDA
  */
 
+import type { FdaLabelRecord, FdaRecallRecord } from '../types/fda.js';
 import { BaseResource, ResourceContent } from './base.js';
 import { logger } from '../logging/index.js';
 import { FdaApiClient, getSharedFdaClient } from '../api/client.js';
@@ -61,7 +62,7 @@ export class CurrentSafetyAlertsResource extends BaseResource {
 
       if (blackBoxData?.results) {
         for (const drug of blackBoxData.results.slice(0, 5)) {
-          const drugRecord = drug as Record<string, any>;
+          const drugRecord: FdaLabelRecord = { ...drug };
           const brandName = drugRecord?.openfda?.brand_name?.[0] || 'Unknown Brand';
           const genericName = drugRecord?.openfda?.generic_name?.[0] || 'Unknown Generic';
           const boxedWarning = drugRecord?.boxed_warning?.[0] || '';
@@ -88,7 +89,7 @@ export class CurrentSafetyAlertsResource extends BaseResource {
 
       if (recallData?.results) {
         for (const recall of recallData.results.slice(0, 5)) {
-          const recallRecord = recall as Record<string, any>;
+          const recallRecord = recall as FdaRecallRecord;
           const productDescription = recallRecord?.product_description || 'Unknown Product';
           const reason = recallRecord?.reason_for_recall || 'Safety concern';
 

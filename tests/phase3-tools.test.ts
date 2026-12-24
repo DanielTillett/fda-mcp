@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { countBuckets } from '../src/resources/counts.js';
 import { FdaApiClient } from '../src/api/client.js';
 import { ResolveDrugTool, ResolveDrugParamsSchema } from '../src/tools/resolve-drug.js';
 import { GetLabelSectionsTool, CompareLabelsTool, GetLabelSectionsParamsSchema } from '../src/tools/label-tools.js';
@@ -306,7 +307,14 @@ test('GetApprovalHistoryTool extracts original approvals, supplements, and revie
   }
 });
 
-test('built MCP stdio server publishes all 6 tools with readOnlyHint annotations and parameter descriptions', async () => {
+test('OpenFDA counts preserve zero and reject malformed buckets', () => {
+  assert.deepEqual(countBuckets([{ term: 'sample', count: 0 }]), [{ term: 'sample', count: 0 }]);
+  assert.deepEqual(countBuckets(undefined), []);
+  assert.throws(() => countBuckets([{ term: 'sample', count: '3' }]), /count bucket/);
+  assert.throws(() => countBuckets([{ count: 3 }]), /count bucket/);
+});
+
+test('built server publishes tool metadata, prompt arguments and resources', async () => {
   const buildEntry = path.resolve(process.cwd(), 'build/index.js');
   const srcToolsDir = path.resolve(process.cwd(), 'src/tools');
   assert.ok(fs.existsSync(buildEntry), 'build/index.js must exist');
@@ -328,6 +336,17 @@ test('built MCP stdio server publishes all 6 tools with readOnlyHint annotations
 
   try {
     await client.connect(transport);
+    const { prompts } = await client.listPrompts();
+    const safety = prompts.find(p => p.name === 'fda_drug_safety_profile');
+    assert.ok(safety?.arguments?.some(arg => arg.name === 'drug_name' && arg.required));
+    const prompt = await client.getPrompt({
+      name: safety.name,
+      arguments: { drug_name: 'aspirin' }
+    });
+    assert.ok(prompt.messages.some(m => m.content.type === 'text' && /aspirin/i.test(m.content.text)));
+    const { resources } = await client.listResources();
+    assert.ok(resources.some(r => r.uri === 'fda://recalls/active'));
+
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
@@ -340,11 +359,11 @@ test('built MCP stdio server publishes all 6 tools with readOnlyHint annotations
     ]);
 
     for (const t of tools) {
-      assert.equal((t as any).annotations?.readOnlyHint, true, `${t.name} must advertise readOnlyHint: true`);
+      assert.equal(t.annotations?.readOnlyHint, true, `${t.name} must advertise readOnlyHint: true`);
     }
 
     const resolveTool = tools.find((t) => t.name === 'resolve_drug');
-    const queryProp = (resolveTool?.inputSchema as any)?.properties?.query;
+    const queryProp = resolveTool?.inputSchema.properties?.query as { description?: string } | undefined;
     assert.ok(typeof queryProp?.description === 'string' && queryProp.description.length > 10);
   } finally {
     await client.close();

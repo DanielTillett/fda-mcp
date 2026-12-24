@@ -3,12 +3,13 @@
  * Real-time analysis showing top 10 drugs with most adverse event mentions in FAERS
  */
 
+import { countBuckets, type CountBucket } from './counts.js';
 import { BaseResource, ResourceContent } from './base.js';
 import { logger } from '../logging/index.js';
 import { FdaApiClient, getSharedFdaClient } from '../api/client.js';
 
 interface WindowedTopDrugs {
-  data: any;
+  data: { results: CountBucket[] };
   windowDays: number;
   startDate: string;
   endDate: string;
@@ -79,7 +80,7 @@ export class TopDrugsByAdverseEventsResource extends BaseResource {
       }
 
       return {
-        data,
+        data: { results: countBuckets(data.results) },
         windowDays,
         startDate,
         endDate,
@@ -95,7 +96,7 @@ export class TopDrugsByAdverseEventsResource extends BaseResource {
     startDate: string,
     endDate: string,
     requestId: string
-  ): Promise<Array<{ drug: string; topReactions: any[] }>> {
+  ): Promise<Array<{ drug: string; topReactions: CountBucket[] }>> {
     const candidates = topDrugs.slice(0, 5);
 
     const results = await Promise.allSettled(
@@ -113,14 +114,14 @@ export class TopDrugsByAdverseEventsResource extends BaseResource {
         if (data.results && data.results.length > 0) {
           return {
             drug,
-            topReactions: data.results
+            topReactions: countBuckets(data.results)
           };
         }
         return null;
       })
     );
 
-    const seriousEventsData: Array<{ drug: string; topReactions: any[] }> = [];
+    const seriousEventsData: Array<{ drug: string; topReactions: CountBucket[] }> = [];
     for (let i = 0; i < results.length; i++) {
       const outcome = results[i];
       if (outcome.status === 'fulfilled' && outcome.value) {
@@ -149,11 +150,11 @@ export class TopDrugsByAdverseEventsResource extends BaseResource {
       const { data: topDrugsData, windowDays, startDate, endDate, fellBackFrom30Days } =
         await this.fetchTopDrugsByAdverseEvents(requestId);
       const topDrugs = topDrugsData?.results || [];
-      const drugNames = topDrugs.map((result: any) => result.term);
+      const drugNames = topDrugs.map((result) => result.term);
 
       const seriousEventsData = await this.fetchSeriousEventsBreakdown(drugNames, startDate, endDate, requestId);
 
-      const totalDrugMentionsTop10 = topDrugs.reduce((sum: number, drug: any) => sum + drug.count, 0);
+      const totalDrugMentionsTop10 = topDrugs.reduce((sum: number, drug) => sum + drug.count, 0);
       const analysisWindow = `${this.formatIsoDate(startDate)} to ${this.formatIsoDate(endDate)}`;
 
       const trendingAnalysis = {
@@ -172,7 +173,7 @@ export class TopDrugsByAdverseEventsResource extends BaseResource {
           dataFreshness: 'Real-time from FAERS database'
         },
 
-        topDrugsByAdverseEvents: topDrugs.map((drug: any, index: number) => ({
+        topDrugsByAdverseEvents: topDrugs.map((drug, index: number) => ({
           rank: index + 1,
           drugName: drug.term,
           drugMentionCount: drug.count,
@@ -184,7 +185,7 @@ export class TopDrugsByAdverseEventsResource extends BaseResource {
         seriousEventsAnalysis: seriousEventsData.map(drugData => ({
           drugName: drugData.drug,
           windowDays,
-          topSeriousReactions: drugData.topReactions.slice(0, 3).map((reaction: any) => ({
+          topSeriousReactions: drugData.topReactions.slice(0, 3).map((reaction) => ({
             reaction: reaction.term,
             count: reaction.count
           }))
@@ -255,7 +256,7 @@ export class TopDrugsByAdverseEventsResource extends BaseResource {
     }
   }
 
-  private generateTrendingInsights(topDrugs: any[], totalMentions: number, windowDays: number): string[] {
+  private generateTrendingInsights(topDrugs: CountBucket[], totalMentions: number, windowDays: number): string[] {
     const insights: string[] = [];
 
     if (topDrugs.length > 0 && totalMentions > 0) {
@@ -265,7 +266,7 @@ export class TopDrugsByAdverseEventsResource extends BaseResource {
     }
 
     if (topDrugs.length >= 3 && totalMentions > 0) {
-      const top3Total = topDrugs.slice(0, 3).reduce((sum: number, drug: any) => sum + drug.count, 0);
+      const top3Total = topDrugs.slice(0, 3).reduce((sum: number, drug) => sum + drug.count, 0);
       const top3Percentage = ((top3Total / totalMentions) * 100).toFixed(1);
       insights.push(`Top 3 drugs account for ${top3Percentage}% of top-10 drug mentions in this ${windowDays}-day window`);
     }

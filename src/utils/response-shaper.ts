@@ -102,8 +102,12 @@ function projectFields(record: Record<string, unknown>, fields: string[]): Recor
   return out;
 }
 
-function extractCoreOpenFda(openfda: Record<string, any> | undefined): Record<string, unknown> | undefined {
-  if (!openfda || typeof openfda !== 'object') return undefined;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function extractCoreOpenFda(openfda: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(openfda)) return undefined;
   const core: Record<string, unknown> = {};
   for (const key of [
     'brand_name',
@@ -124,12 +128,12 @@ function extractCoreOpenFda(openfda: Record<string, any> | undefined): Record<st
   return Object.keys(core).length > 0 ? core : undefined;
 }
 
-function getAvailableLabelSections(record: Record<string, any>): string[] {
+function getAvailableLabelSections(record: Record<string, unknown>): string[] {
   return Object.keys(record).filter((k) => KNOWN_LABEL_SECTION_KEYS.has(k) && record[k] !== undefined && record[k] !== null);
 }
 
 function shapeLabelRecord(
-  record: Record<string, any>,
+  record: Record<string, unknown>,
   detail: FdaDetailLevel,
   sections?: string[]
 ): Record<string, unknown> {
@@ -140,7 +144,7 @@ function shapeLabelRecord(
     version: record.version ?? null,
     effective_time: record.effective_time ?? null,
     openfda: extractCoreOpenFda(record.openfda),
-    has_boxed_warning: Boolean(record.boxed_warning && record.boxed_warning.length > 0),
+    has_boxed_warning: Array.isArray(record.boxed_warning) && record.boxed_warning.length > 0,
     available_sections: availableSections
   };
 
@@ -176,10 +180,10 @@ function shapeLabelRecord(
   };
 }
 
-function shapeAdverseEventRecord(record: Record<string, any>, detail: FdaDetailLevel): Record<string, unknown> {
-  const patient = record.patient || {};
-  const rawDrugs: Array<Record<string, any>> = Array.isArray(patient.drug) ? patient.drug : [];
-  const rawReactions: Array<Record<string, any>> = Array.isArray(patient.reaction) ? patient.reaction : [];
+function shapeAdverseEventRecord(record: Record<string, unknown>, detail: FdaDetailLevel): Record<string, unknown> {
+  const patient = isRecord(record.patient) ? record.patient : {};
+  const rawDrugs: Array<Record<string, unknown>> = Array.isArray(patient.drug) ? patient.drug : [];
+  const rawReactions: Array<Record<string, unknown>> = Array.isArray(patient.reaction) ? patient.reaction : [];
 
   const base: Record<string, unknown> = {
     safetyreportid: record.safetyreportid ?? null,
@@ -237,9 +241,9 @@ function shapeAdverseEventRecord(record: Record<string, any>, detail: FdaDetailL
   };
 }
 
-function shapeGeneralDrugRecord(record: Record<string, any>, detail: FdaDetailLevel): Record<string, unknown> {
-  const products: Array<Record<string, any>> = Array.isArray(record.products) ? record.products : [];
-  const submissions: Array<Record<string, any>> = Array.isArray(record.submissions) ? record.submissions : [];
+function shapeGeneralDrugRecord(record: Record<string, unknown>, detail: FdaDetailLevel): Record<string, unknown> {
+  const products: Array<Record<string, unknown>> = Array.isArray(record.products) ? record.products : [];
+  const submissions: Array<Record<string, unknown>> = Array.isArray(record.submissions) ? record.submissions : [];
 
   if (detail === 'summary') {
     const latest = submissions[0];
@@ -286,7 +290,7 @@ function shapeGeneralDrugRecord(record: Record<string, any>, detail: FdaDetailLe
   };
 }
 
-function shapeRecallRecord(record: Record<string, any>, detail: FdaDetailLevel): Record<string, unknown> {
+function shapeRecallRecord(record: Record<string, unknown>, detail: FdaDetailLevel): Record<string, unknown> {
   const maxChars = detail === 'summary' ? 200 : 600;
   return {
     recall_number: record.recall_number ?? null,
@@ -309,7 +313,7 @@ function shapeRecallRecord(record: Record<string, any>, detail: FdaDetailLevel):
   };
 }
 
-function shapeShortageRecord(record: Record<string, any>, detail: FdaDetailLevel): Record<string, unknown> {
+function shapeShortageRecord(record: Record<string, unknown>, detail: FdaDetailLevel): Record<string, unknown> {
   return {
     generic_name: record.generic_name ?? null,
     proprietary_name: record.proprietary_name ?? null,
@@ -328,12 +332,12 @@ function shapeShortageRecord(record: Record<string, any>, detail: FdaDetailLevel
   };
 }
 
-function shapeGenericRecord(record: Record<string, any>, detail: FdaDetailLevel): Record<string, unknown> {
+function shapeGenericRecord(record: Record<string, unknown>, detail: FdaDetailLevel): Record<string, unknown> {
   if (detail === 'standard') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(record)) {
       if (k === 'openfda' && v && typeof v === 'object') {
-        out[k] = extractCoreOpenFda(v as Record<string, any>) ?? v;
+        out[k] = extractCoreOpenFda(v) ?? v;
       } else if (typeof v === 'string' && v.length > 1000) {
         out[k] = truncateText(v, 1000);
       } else {

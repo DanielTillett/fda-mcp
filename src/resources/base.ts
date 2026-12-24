@@ -58,53 +58,19 @@ export abstract class BaseResource {
    * Register this resource with the MCP server using native SDK support
    */
   register(server: McpServer): void {
-    try {
-      // Use the native SDK resource registration
-      (server as any).registerResource(
-        this.name,
-        this.resourceUri,
-        {
-          title: this.name,
-          description: this.description,
-          mimeType: this.mimeType
-        },
-        async (uri: URL) => {
-          const content = await this.getContent();
-          return {
-            contents: [{
-              uri: uri.href,
-              mimeType: content.mimeType,
-              text: content.text,
-              blob: content.blob
-            }]
-          };
-        }
-      );
-    } catch (error) {
-      // Fallback to legacy resource method if registerResource is not available
-      try {
-        (server as any).resource(
-          {
-            uri: this.resourceUri,
-            name: this.name,
-            description: this.description,
-            mimeType: this.mimeType
-          },
-          async () => {
-            const content = await this.getContent();
-            return {
-              contents: [{
-                uri: this.resourceUri,
-                mimeType: content.mimeType,
-                text: content.text,
-                blob: content.blob
-              }]
-            };
-          }
-        );
-      } catch (legacyError) {
-        throw new Error(`Failed to register resource with both modern and legacy methods: ${(error as Error).message}, ${(legacyError as Error).message}`);
+    const read = async (uri: URL) => {
+      const content = await this.getContent();
+      const metadata = { uri: uri.href, mimeType: content.mimeType };
+      if (content.blob !== undefined) {
+        return { contents: [{ ...metadata, blob: Buffer.from(content.blob).toString('base64') }] };
       }
+      return { contents: [{ ...metadata, text: content.text ?? '' }] };
+    };
+    const metadata = { title: this.name, description: this.description, mimeType: this.mimeType };
+    if (typeof server.registerResource === 'function') {
+      server.registerResource(this.name, this.resourceUri, metadata, read);
+    } else {
+      server.resource(this.name, this.resourceUri, metadata, read);
     }
   }
 

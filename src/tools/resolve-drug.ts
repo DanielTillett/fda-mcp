@@ -128,9 +128,9 @@ export class ResolveDrugTool extends BaseTool<ResolveDrugParams> {
 
       const candidates: CandidateProduct[] = [];
 
-      for (const rec of (drugsFda?.results || []) as Array<Record<string, any>>) {
+      for (const rec of (drugsFda?.results || [])) {
         const openfda = rec.openfda || {};
-        const products = (Array.isArray(rec.products) ? rec.products : []) as Array<Record<string, any>>;
+        const products = (Array.isArray(rec.products) ? rec.products : []);
         const appNo = rec.application_number ? String(rec.application_number).trim() : null;
         const sponsor = rec.sponsor_name ? String(rec.sponsor_name).trim() : (uniqueStrings(openfda.manufacturer_name)[0] ?? null);
 
@@ -139,7 +139,7 @@ export class ResolveDrugTool extends BaseTool<ResolveDrugParams> {
           // does not conflate A+B into the single-ingredient canonical identity.
           for (const p of products) {
             const prodIngredients = uniqueStrings(
-              Array.isArray(p.active_ingredients) ? p.active_ingredients.map((i: Record<string, any>) => i?.name) : []
+              Array.isArray(p.active_ingredients) ? p.active_ingredients.map((i) => i?.name) : []
             );
             const prodBrands = p.brand_name ? [String(p.brand_name).trim()] : uniqueStrings(openfda.brand_name);
             const baseCand: Omit<CandidateProduct, 'rank'> = {
@@ -181,7 +181,7 @@ export class ResolveDrugTool extends BaseTool<ResolveDrugParams> {
         }
       }
 
-      for (const rec of (labels?.results || []) as Array<Record<string, any>>) {
+      for (const rec of (labels?.results || [])) {
         const openfda = rec.openfda || {};
         const setIds = new Set<string>(uniqueStrings(openfda.spl_set_id));
         if (rec.set_id) setIds.add(String(rec.set_id).trim());

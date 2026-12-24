@@ -122,7 +122,7 @@ export class McpLogger {
         this.notificationCallback(message);
       } catch (error) {
         // Avoid recursive logging errors
-        console.error('Failed to send MCP log notification:', error);
+        process.stderr.write(`Failed to send MCP log notification: ${String(error)}\n`);
       }
     }
   }

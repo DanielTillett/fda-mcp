@@ -173,7 +173,33 @@ export interface FdaOpenData {
   unii?: string[];
 }
 
+export interface FdaLabelRecord {
+  id?: string;
+  set_id?: string;
+  effective_time?: string;
+  openfda?: FdaOpenData;
+  boxed_warning?: string[];
+  [section: string]: unknown;
+}
+
+export interface FdaRecallRecord {
+  recall_number?: string;
+  event_id?: string;
+  classification?: string;
+  status?: string;
+  report_date?: string;
+  recall_initiation_date?: string;
+  product_description?: string;
+  recalling_firm?: string;
+  reason_for_recall?: string;
+  distribution_pattern?: string;
+  product_quantity?: string;
+  state?: string;
+  country?: string;
+}
+
 export interface FdaDrugRecord {
+  set_id?: string;
   submissions: FdaSubmission[];
   application_number: string;
   sponsor_name: string;
@@ -290,4 +316,3 @@ export const MarketIntelArgsSchema = z.object({
 }).refine(data => data.drug_name || data.company_name, {
   message: 'Either drug_name or company_name must be provided'
 });
-

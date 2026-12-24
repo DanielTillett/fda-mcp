@@ -21,6 +21,8 @@ import type {
   BiosimilarInterchangeabilityResult,
   DatabaseMetadata,
   OrangeBookProduct,
+  OrangeBookPatent,
+  OrangeBookExclusivity,
   PurpleBookBiologic,
 } from '../../types/orange-purple-book/index.js';
 import { logger } from '../../logging/index.js';
@@ -93,7 +95,13 @@ function sortByDate(dateStrA: string, dateStrB: string): number {
   return dateA.getTime() - dateB.getTime();
 }
 
-function convertProduct(p: Record<string, any>): OrangeBookProduct {
+// SQLite column names use snake_case, while the service exposes camelCase.
+type ColumnName<S extends string> = S extends `${infer Head}${infer Tail}`
+  ? `${Head extends Lowercase<Head> ? '' : '_'}${Lowercase<Head>}${ColumnName<Tail>}`
+  : S;
+type Row<T> = { [Key in keyof T as ColumnName<Key & string>]: T[Key] };
+
+function convertProduct(p: Row<OrangeBookProduct>): OrangeBookProduct {
   return {
     id: p.id,
     ingredient: p.ingredient,
@@ -114,7 +122,7 @@ function convertProduct(p: Record<string, any>): OrangeBookProduct {
   };
 }
 
-function convertBiologic(b: Record<string, any>): PurpleBookBiologic {
+function convertBiologic(b: Row<PurpleBookBiologic>): PurpleBookBiologic {
   return {
     id: b.id,
     blaNumber: b.bla_number,
@@ -287,8 +295,8 @@ export class OrangePurpleBookService {
     try {
       process.kill(pid, 0);
       return true;
-    } catch (error: any) {
-      return error?.code !== 'ESRCH';
+    } catch (error) {
+      return !(error instanceof Error && 'code' in error && error.code === 'ESRCH');
     }
   }
 
@@ -305,8 +313,8 @@ export class OrangePurpleBookService {
       try {
         lockFd = fs.openSync(this.lockPath, 'wx');
         fs.writeFileSync(lockFd, `${process.pid}\n${token}\n${Date.now()}\n`);
-      } catch (error: any) {
-        if (error?.code !== 'EEXIST') throw error;
+      } catch (error) {
+        if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
         let reclaimed = false;
         try {
           const stat = fs.statSync(this.lockPath);
@@ -437,7 +445,7 @@ export class OrangePurpleBookService {
           .prepare("SELECT value FROM metadata WHERE key = 'purple_book_status'")
           .get() as { value?: string } | undefined;
         if (statusRow?.value === 'unavailable') return null;
-        const rows = prev.prepare('SELECT * FROM biologics').all() as Array<Record<string, any>>;
+        const rows = prev.prepare('SELECT * FROM biologics').all() as Array<Row<PurpleBookBiologic>>;
         if (rows.length === 0) return null;
         const dateRow = prev
           .prepare("SELECT value FROM metadata WHERE key = 'purple_book_date'")
@@ -577,7 +585,7 @@ export class OrangePurpleBookService {
       LIMIT 100
     `;
 
-    const rows = db.prepare(query).all(ftsQuery, normalizedName, normalizedName) as Array<Record<string, any>>;
+    const rows = db.prepare(query).all(ftsQuery, normalizedName, normalizedName) as Array<Row<OrangeBookProduct>>;
     const convertedProducts = rows.map(convertProduct);
 
     const brandProducts = convertedProducts.filter((p) => p.applType === 'N');
@@ -636,7 +644,7 @@ export class OrangePurpleBookService {
               AND UPPER(route) = UPPER(?)
             ORDER BY te_code, applicant, strength
           `)
-          .all(rld.ingredient, rld.dosageForm, rld.route) as Array<Record<string, any>>;
+          .all(rld.ingredient, rld.dosageForm, rld.route) as Array<Row<OrangeBookProduct>>;
         matchedGenerics = sameFormRows.map(convertProduct);
 
         const otherFormRows = db
@@ -647,7 +655,7 @@ export class OrangePurpleBookService {
               AND NOT (UPPER(dosage_form) = UPPER(?) AND UPPER(route) = UPPER(?))
             ORDER BY dosage_form, route, te_code, applicant, strength
           `)
-          .all(rld.ingredient, rld.dosageForm, rld.route) as Array<Record<string, any>>;
+          .all(rld.ingredient, rld.dosageForm, rld.route) as Array<Row<OrangeBookProduct>>;
         otherFormulationGenerics = otherFormRows.map(convertProduct);
       } else {
         const rows = db
@@ -656,7 +664,7 @@ export class OrangePurpleBookService {
             WHERE appl_type = 'A' AND UPPER(ingredient) = UPPER(?)
             ORDER BY te_code, applicant, strength
           `)
-          .all(rld.ingredient) as Array<Record<string, any>>;
+          .all(rld.ingredient) as Array<Row<OrangeBookProduct>>;
         matchedGenerics = rows.map(convertProduct);
       }
     } else {
@@ -724,7 +732,7 @@ export class OrangePurpleBookService {
     const product = (applType
       ? db.prepare('SELECT * FROM products WHERE appl_type = ? AND appl_no = ? LIMIT 1').get(applType, applNo)
       : db.prepare('SELECT * FROM products WHERE appl_no = ? ORDER BY CASE WHEN appl_type = \'N\' THEN 0 ELSE 1 END LIMIT 1').get(applNo)
-    ) as Record<string, any> | undefined;
+    ) as Row<OrangeBookProduct> | undefined;
 
     if (!product) {
       throw new Error(`No product found for NDA ${ndaNumber}`);
@@ -732,11 +740,11 @@ export class OrangePurpleBookService {
 
     const patents = db
       .prepare('SELECT * FROM patents WHERE appl_type = ? AND appl_no = ?')
-      .all(product.appl_type, product.appl_no) as Array<Record<string, any>>;
+      .all(product.appl_type, product.appl_no) as Array<Row<OrangeBookPatent>>;
 
     const exclusivity = db
       .prepare('SELECT * FROM exclusivity WHERE appl_type = ? AND appl_no = ?')
-      .all(product.appl_type, product.appl_no) as Array<Record<string, any>>;
+      .all(product.appl_type, product.appl_no) as Array<Row<OrangeBookExclusivity>>;
 
     return {
       application: {
@@ -803,7 +811,7 @@ export class OrangePurpleBookService {
           WHERE appl_type = 'N' AND UPPER(trade_name) = UPPER(?)
           ORDER BY rld DESC, appl_no
         `)
-        .all(primaryTradeName) as Array<Record<string, any>>;
+        .all(primaryTradeName) as Array<Row<OrangeBookProduct>>;
       candidateProducts = sameBrandRows.length > 0 ? sameBrandRows.map(convertProduct) : [primaryProduct];
     } else {
       candidateProducts = [primaryProduct];
@@ -1010,7 +1018,7 @@ export class OrangePurpleBookService {
       LIMIT 200
     `;
 
-    const rows = db.prepare(query).all(ftsQuery) as Array<Record<string, any>>;
+    const rows = db.prepare(query).all(ftsQuery) as Array<Row<PurpleBookBiologic>>;
     const converted = rows.map(convertBiologic);
 
     const referenceProducts = converted.filter((b) => b.biosimilar === 'No');
@@ -1096,7 +1104,7 @@ export class OrangePurpleBookService {
           )
         ORDER BY interchangeable DESC, proprietary_name, strength
       `)
-      .all(normalized, normalized) as Array<Record<string, any>>;
+      .all(normalized, normalized) as Array<Row<PurpleBookBiologic>>;
 
     if (directBiosimilarRows.length > 0) {
       return groupAndBuildResult(directBiosimilarRows.map(convertBiologic), referenceProductName);

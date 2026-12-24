@@ -17,7 +17,7 @@ export interface WorkingExample {
     method: string;
     search_term: string;
     search_type: string;
-    [key: string]: any;
+    [key: string]: unknown;
   };
   expectedFields: string[];
   notes: string;

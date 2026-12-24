@@ -14,8 +14,8 @@ import { MarketIntelPrompt } from './market-intel.js';
 import { logger } from '../logging/index.js';
 
 export interface PromptRegistry {
-  prompts: Map<string, BasePrompt<any>>;
-  register(prompt: BasePrompt<any>): void;
+  prompts: Map<string, BasePrompt>;
+  register(prompt: BasePrompt): void;
   registerAll(server: McpServer): void;
   get(name: string): BasePrompt | undefined;
   list(): BasePrompt[];
@@ -23,7 +23,7 @@ export interface PromptRegistry {
 }
 
 export class FdaPromptRegistry implements PromptRegistry {
-  public prompts: Map<string, BasePrompt<any>>;
+  public prompts: Map<string, BasePrompt>;
 
   constructor() {
     this.prompts = new Map();
@@ -40,13 +40,13 @@ export class FdaPromptRegistry implements PromptRegistry {
     const weeklyMonitoringPrompt = new WeeklyMonitoringPrompt();
     const marketIntelPrompt = new MarketIntelPrompt();
 
-    this.register(drugSafetyPrompt as BasePrompt<any>);
-    this.register(competitiveIntelPrompt as BasePrompt<any>);
-    this.register(genericCompetitionPrompt as BasePrompt<any>);
-    this.register(supplyChainPrompt as BasePrompt<any>);
-    this.register(regulatoryIntelPrompt as BasePrompt<any>);
-    this.register(weeklyMonitoringPrompt as BasePrompt<any>);
-    this.register(marketIntelPrompt as BasePrompt<any>);
+    this.register(drugSafetyPrompt);
+    this.register(competitiveIntelPrompt);
+    this.register(genericCompetitionPrompt);
+    this.register(supplyChainPrompt);
+    this.register(regulatoryIntelPrompt);
+    this.register(weeklyMonitoringPrompt);
+    this.register(marketIntelPrompt);
 
     logger.info('Prompt registry initialized', {
       promptCount: this.prompts.size,
@@ -56,7 +56,7 @@ export class FdaPromptRegistry implements PromptRegistry {
     });
   }
 
-  public register(prompt: BasePrompt<any>): void {
+  public register(prompt: BasePrompt): void {
     const promptName = prompt.getName();
 
     if (this.prompts.has(promptName)) {
@@ -129,7 +129,7 @@ export class FdaPromptRegistry implements PromptRegistry {
       try {
         // Clear cache if prompt supports it
         if ('clearCache' in prompt && typeof prompt.clearCache === 'function') {
-          (prompt as any).clearCache(requestId);
+          prompt.clearCache(requestId);
           clearedCount++;
         }
       } catch (error) {
@@ -156,7 +156,7 @@ export class FdaPromptRegistry implements PromptRegistry {
       try {
         // Call dispose if prompt supports it
         if ('dispose' in prompt && typeof prompt.dispose === 'function') {
-          (prompt as any).dispose();
+          prompt.dispose();
         }
       } catch (error) {
         logger.error(`Failed to dispose prompt ${name}`, error as Error, {

@@ -111,7 +111,7 @@ export class FdaMcpServer {
 
   public async initialize(): Promise<void> {
     try {
-      logger.serverStart(config.getConfig() as any);
+      logger.serverStart({ ...config.getConfig() });
 
       // Setup MCP logger with notification callback
       this.setupMcpLogging();
@@ -224,8 +224,8 @@ export class FdaMcpServer {
     mcpLogger.setNotificationCallback((logMessage: McpLogMessage) => {
       try {
         // Send log notification to MCP client
-        if ('notification' in this.server) {
-          (this.server as any).notification('notifications/message', logMessage);
+        if ('notification' in this.server && typeof this.server.notification === 'function') {
+          this.server.notification('notifications/message', logMessage);
         }
       } catch (error) {
         // Fallback to stderr to avoid recursive logging
@@ -273,7 +273,8 @@ export class FdaMcpServer {
 
       // Simple API connectivity check
       const fdaInfoTool = toolRegistry.get('fda_info');
-      const apiHealthy = fdaInfoTool ? await (fdaInfoTool as any).healthCheck(requestId) : false;
+      const apiHealthy = fdaInfoTool && 'healthCheck' in fdaInfoTool && typeof fdaInfoTool.healthCheck === 'function'
+        ? await fdaInfoTool.healthCheck(requestId) : false;
 
       return {
         status: allToolsHealthy && apiHealthy ? 'healthy' : 'unhealthy',
@@ -320,7 +321,7 @@ export class FdaMcpServer {
       toolsRegistered: toolRegistry.tools.size,
       promptsRegistered: promptRegistry.prompts.size,
       resourcesRegistered: resourceRegistry.count(),
-      cacheStats: cacheService.getStats() as any,
+      cacheStats: { ...cacheService.getStats() },
       memoryUsage: process.memoryUsage(),
       connectionState: this.lifecycleManager.getConnectionState(),
       protocolCompliance: 'MCP 2025-06-18'

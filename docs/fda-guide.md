@@ -30,11 +30,11 @@ Drug researchers typically need data from multiple FDA sources for comprehensive
 - **Manual aggregation** taking weeks for pharmaceutical regulatory intelligence
 
 ### The ToolRow Regulatory Database Integration Solution
-✅ **2-minute setup** vs. weeks of custom integration  
-✅ **Single authentication token** for all 47+ data sources  
-✅ **1,017+ expert prompts** for common research scenarios  
-✅ **Real-time data access** directly from FDA APIs  
-✅ **Cross-database correlation** in a single query  
+✅ **2-minute setup** vs. weeks of custom integration\
+✅ **Single authentication token** for all 47+ data sources\
+✅ **1,017+ expert prompts** for common research scenarios\
+✅ **Real-time data access** directly from FDA APIs\
+✅ **Cross-database correlation** in a single query
 
 ---
 
@@ -172,7 +172,7 @@ Using ToolRow FDA tools, analyze supply chain risks for [DRUG/THERAPEUTIC_AREA] 
 2. Shortage patterns by therapeutic category: search_term="status:Current", search_type="shortages", count="therapeutic_category", limit=8
 3. Market concentration risk for specific drugs: search_term="openfda.generic_name:[GENERIC_NAME] AND products.marketing_status:Prescription", count="sponsor_name", limit=5
 4. Manufacturing diversity for drug formulations: search_term="openfda.generic_name:[GENERIC_NAME] AND products.marketing_status:Prescription", limit=3, fields_for_general="sponsor_name,products.dosage_form,products.route"
-5. Upcoming supply exits (discontinuation risk): search_term="discontinued_date:*", search_type="shortages", limit=3, 
+5. Upcoming supply exits (discontinuation risk): search_term="discontinued_date:*", search_type="shortages", limit=3,
   fields_for_shortages="generic_name,company_name,discontinued_date"
 
 **Critical Parameter Findings:**
@@ -227,7 +227,7 @@ Using ToolRow FDA tools, conduct comprehensive regulatory analysis for [DRUG/COM
 
 **Token-Optimized Analysis Framework:**
 - **Safety surveillance**: Top adverse events, serious event patterns, demographic risks
-- **Regulatory momentum**: Complete chronological timeline 
+- **Regulatory momentum**: Complete chronological timeline
 - **Supply security**: Immediate shortage status assessment
 
 **Critical Parameter Findings:**

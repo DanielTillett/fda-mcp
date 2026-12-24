@@ -333,7 +333,7 @@ export class ErrorHandler {
 
       case FdaErrorType.API_ERROR:
         // Retry on server errors (5xx)
-        if ((error.details as any)?.status >= 500) {
+        if (Number(error.details?.status) >= 500) {
           return true;
         }
         return false;

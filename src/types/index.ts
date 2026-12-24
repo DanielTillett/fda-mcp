@@ -66,9 +66,9 @@ export interface PromptDefinition {
 export interface PromptExecutionResult {
   description: string;
   messages: Array<{
-    role: string;
+    role: 'user' | 'assistant';
     content: {
-      type: string;
+      type: 'text';
       text: string;
     };
   }>;

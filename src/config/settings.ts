@@ -106,7 +106,7 @@ export interface FdaServerSettings {
 class SettingsManager {
   private settings: FdaServerSettings | null = null;
   private configPath: string;
-  private fallbackSettings: Partial<FdaServerSettings>;
+  private fallbackSettings: FdaServerSettings;
 
   constructor() {
     // Look for config file in project root
@@ -166,6 +166,21 @@ class SettingsManager {
         defaultTtl: 300000,
         maxSize: 1000,
         cleanupInterval: 600000
+      },
+      performance: {
+        enableMetrics: false,
+        enableProfiling: false,
+        maxConcurrentRequests: 10
+      },
+      security: {
+        enableInputValidation: true,
+        enableOutputSanitization: true,
+        maxPayloadSize: '10mb'
+      },
+      development: {
+        enableDebugMode: false,
+        enableVerboseLogging: false,
+        enableTestMode: false
       }
     };
   }
@@ -207,7 +222,7 @@ class SettingsManager {
           component: 'SETTINGS_MANAGER'
         });
 
-        this.settings = this.fallbackSettings as FdaServerSettings;
+        this.settings = this.fallbackSettings;
       }
 
     } catch (error) {
@@ -216,7 +231,7 @@ class SettingsManager {
         operation: 'loadSettings'
       });
 
-      this.settings = this.fallbackSettings as FdaServerSettings;
+      this.settings = this.fallbackSettings;
     }
 
     return this.settings;
@@ -227,27 +242,26 @@ class SettingsManager {
    */
   private validateAndMergeSettings(config: Partial<FdaServerSettings>): FdaServerSettings {
     // Deep merge with fallback settings
-    const merged = this.deepMerge(this.fallbackSettings, config) as FdaServerSettings;
-
-    // Additional validation can be added here
-    return merged;
+    return this.deepMerge(this.fallbackSettings, config);
   }
 
   /**
    * Deep merge two objects
    */
-  private deepMerge(target: any, source: any): any {
-    const result = { ...target };
+  private deepMerge<T extends object>(target: T, source: object): T {
+    const result: Record<string, unknown> = { ...target } as Record<string, unknown>;
 
-    for (const key in source) {
-      if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
-        result[key] = this.deepMerge(target[key] || {}, source[key]);
+    for (const [key, value] of Object.entries(source as Record<string, unknown>)) {
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const current = result[key];
+        const nested = current && typeof current === 'object' ? current : {};
+        result[key] = this.deepMerge(nested, value);
       } else {
-        result[key] = source[key];
+        result[key] = value;
       }
     }
 
-    return result;
+    return result as T;
   }
 
   /**

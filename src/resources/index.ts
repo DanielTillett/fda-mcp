@@ -122,7 +122,7 @@ export const resourceRegistry = new ResourceRegistry();
 /**
  * Register default resources
  */
-export async function registerDefaultResources(server?: any): Promise<void> {
+export async function registerDefaultResources(server?: import('@modelcontextprotocol/sdk/server/mcp.js').McpServer): Promise<void> {
   try {
     // Import settings manager (done here to avoid circular dependencies)
     const { settingsManager } = await import('../config/settings.js');

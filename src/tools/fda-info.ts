@@ -112,7 +112,7 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
         timestamp: new Date().toISOString()
       });
 
-      let result: any;
+      let result: object;
 
       switch (params.method) {
         case 'search_orange_book':
@@ -162,7 +162,7 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
 
       return {
         success: true,
-        data: result,
+        data: { ...result },
         metadata: {
           executionTime,
           requestId,
@@ -261,7 +261,7 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
 
         return {
           success: true,
-          data: shapedFromCache as any,
+          data: shapedFromCache,
           metadata: {
             executionTime: Date.now() - startTime,
             requestId,
@@ -289,7 +289,7 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
       }
 
       // Log tool execution
-      logger.toolExecution(this.toolName, normalizedParams as any, requestId);
+      logger.toolExecution(this.toolName, { ...normalizedParams }, requestId);
 
       // Check for cancellation before API call
       if (cancellationToken?.isCancelled) {
@@ -333,7 +333,7 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
 
       return {
         success: true,
-        data: processedData as any,
+        data: processedData,
         metadata: {
           executionTime,
           requestId,
@@ -625,8 +625,10 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
     params: FdaRequestParams,
     oversizedMaxBytes?: number
   ): string {
-    const resultCount = (apiResponse.results as any)?.length || 0;
-    const totalResults = (apiResponse.metadata as any)?.total ?? resultCount;
+    const resultCount = Array.isArray(apiResponse.results) ? apiResponse.results.length : 0;
+    const { metadata } = apiResponse;
+    const totalResults = metadata && typeof metadata === 'object' && 'total' in metadata
+      && typeof metadata.total === 'number' ? metadata.total : resultCount;
     const searchType = params.search_type || 'general';
     const entity = params.method === 'lookup_drug' ? 'drugs' : 'devices';
 
@@ -665,13 +667,14 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
     if (method === 'lookup_drug') {
       results.forEach(result => {
         // Categorize by marketing status
-        const status = (result as any).products?.[0]?.marketing_status || 'Unknown';
+        const product = Array.isArray(result.products) ? result.products[0] : undefined;
+        const status = String(product?.marketing_status || 'Unknown');
         categories[status] = (categories[status] || 0) + 1;
       });
     } else {
       results.forEach(result => {
         // Categorize by device class or type
-        const deviceClass = (result as any).device_class || (result as any).medical_specialty_description || 'Unknown';
+        const deviceClass = String(result.device_class || result.medical_specialty_description || 'Unknown');
         categories[deviceClass] = (categories[deviceClass] || 0) + 1;
       });
     }
@@ -687,7 +690,7 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
       let score = 0;
 
       // Check for key fields presence
-      if ((result as any).sponsor_name || (result as any).applicant) score += 20;
+      if (result.sponsor_name || result.applicant) score += 20;
       if (result.products || result.device_name) score += 20;
       if (result.submissions || result.decision_date) score += 20;
       if (result.openfda) score += 20;
@@ -720,12 +723,12 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
     apiClientStats: Record<string, unknown>;
   } {
     return {
-      cacheStats: cacheService.getStats() as any,
-      rateLimitStats: toolRateLimiter.getStats() as any,
+      cacheStats: { ...cacheService.getStats() },
+      rateLimitStats: { ...toolRateLimiter.getStats() },
       apiClientStats: {
         ...this.apiClient.getRequestStats(),
         ongoingRequests: this.apiClient.getOngoingRequestsStatus()
-      } as any
+      }
     };
   }
 

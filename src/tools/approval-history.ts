@@ -4,6 +4,7 @@
  * supplements, review priority, and direct links to FDA review documents.
  */
 
+import type { FdaSubmission } from '../types/fda.js';
 import { z } from 'zod';
 import { BaseTool, CancellationToken } from './base.js';
 import { ToolExecutionResult } from '../types/index.js';
@@ -122,13 +123,13 @@ export class GetApprovalHistoryTool extends BaseTool<GetApprovalHistoryParams> {
 
       const includeSupplements = params.include_supplements ?? true;
 
-      const applications = (response.results as Array<Record<string, any>>).map((rec) => {
-        const rawSubmissions: Array<Record<string, any>> = Array.isArray(rec.submissions) ? rec.submissions : [];
+      const applications = response.results.map((rec) => {
+        const rawSubmissions: FdaSubmission[] = Array.isArray(rec.submissions) ? rec.submissions : [];
         const sortedSubs = [...rawSubmissions].sort((a, b) =>
           String(b.submission_status_date || '').localeCompare(String(a.submission_status_date || ''))
         );
 
-        const formatSub = (s: Record<string, any>) => ({
+        const formatSub = (s: FdaSubmission) => ({
           submission_type: s.submission_type ?? null,
           submission_number: s.submission_number ?? null,
           status: s.submission_status ?? null,
@@ -137,7 +138,7 @@ export class GetApprovalHistoryTool extends BaseTool<GetApprovalHistoryParams> {
           submission_class: s.submission_class_code_description ?? s.submission_class_code ?? null,
           notes: s.submission_public_notes ?? null,
           documents: Array.isArray(s.application_docs)
-            ? s.application_docs.map((d: Record<string, any>) => ({
+            ? s.application_docs.map((d) => ({
                 id: d.id ?? null,
                 type: d.type ?? null,
                 date: formatDate(d.date),
@@ -163,10 +164,10 @@ export class GetApprovalHistoryTool extends BaseTool<GetApprovalHistoryParams> {
 
         // Prioritize original-submission review documents first so high-volume supplements never crowd them out,
         // and honor include_supplements strictly.
-        const extractDocs = (subs: Array<Record<string, any>>) =>
+        const extractDocs = (subs: FdaSubmission[]) =>
           subs
             .flatMap((s) =>
-              (Array.isArray(s.application_docs) ? s.application_docs : []).map((d: Record<string, any>) => ({
+              (Array.isArray(s.application_docs) ? s.application_docs : []).map((d) => ({
                 submission: `${s.submission_type || ''}-${s.submission_number || ''}`,
                 submission_status: s.submission_status ?? null,
                 type: d.type ?? null,
@@ -181,7 +182,7 @@ export class GetApprovalHistoryTool extends BaseTool<GetApprovalHistoryParams> {
         const supplDocs = includeSupplements ? extractDocs(supplSubs) : [];
         const reviewDocuments = [...origDocs, ...supplDocs].slice(0, 30);
 
-        const products = (Array.isArray(rec.products) ? rec.products : []).map((p: Record<string, any>) => ({
+        const products = (Array.isArray(rec.products) ? rec.products : []).map((p) => ({
           product_number: p.product_number ?? null,
           brand_name: p.brand_name ?? null,
           active_ingredients: p.active_ingredients ?? [],
