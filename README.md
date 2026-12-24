@@ -16,7 +16,7 @@ npm install
 npm run build
 ```
 
-Add the compiled server to your MCP client configuration:
+Add the compiled server to your MCP client configuration (add `"FDA_API_KEY"` inside `"env"` only if you have an openFDA API key; omit it otherwise so that no placeholder credential is sent):
 
 ```json
 {
@@ -24,9 +24,7 @@ Add the compiled server to your MCP client configuration:
     "fda-mcp": {
       "command": "node",
       "args": ["/absolute/path/to/fda-mcp/build/index.js"],
-      "env": {
-        "FDA_API_KEY": "optional-openfda-api-key"
-      }
+      "env": {}
     }
   }
 }
@@ -34,7 +32,7 @@ Add the compiled server to your MCP client configuration:
 
 ## Available Tools
 
-All six tools are read-only (`readOnlyHint: true`) and return compact JSON with provenance metadata.
+All six tools are read-only (`readOnlyHint: true`) and return compact JSON with execution metadata. The five focused research tools also include a structured `provenance` block.
 
 | Tool | Purpose |
 | --- | --- |
@@ -81,7 +79,7 @@ Full FDA drug labels often exceed 100,000 characters. Use `get_label_sections` t
 
 ### `summarise_adverse_events`
 
-Use `summarise_adverse_events` to obtain reproducible FAERS report counts and 2x2 disproportionality statistics (Reporting Odds Ratio and Proportional Reporting Ratio with Woolf 95% confidence intervals).
+Use `summarise_adverse_events` to obtain reproducible FAERS report counts and 2x2 disproportionality statistics (Reporting Odds Ratio and Proportional Reporting Ratio with Woolf 95% confidence intervals). Each drug's ROR and PRR are calculated against the FAERS background population. When you pass `comparator_drug`, the tool returns a second independent cohort against the same FAERS background rather than a direct head-to-head ratio.
 
 ```json
 {
@@ -95,7 +93,7 @@ Use `summarise_adverse_events` to obtain reproducible FAERS report counts and 2x
 ```
 
 **FAERS limitations:**
-- FAERS is a voluntary reporting system, so counts measure reporting volume rather than clinical incidence.
+- FAERS is a spontaneous reporting system that combines mandatory manufacturer reports with voluntary reports from healthcare professionals and consumers; counts measure reporting volume rather than clinical incidence.
 - Cohorts include all reports that mention the drug in any role (suspect, concomitant, or interacting) because the openFDA search API flattens `patient.drug` arrays and cannot bind `drugcharacterization` to a single drug entry.
 - ROR and PRR measure disproportionality within FAERS and do not establish causality.
 
@@ -135,9 +133,9 @@ Every `lookup_drug` and `lookup_device` call supports four response-shaping para
 - `detail`: `"summary"`, `"standard"` (default), or `"full"`.
 - `sections`: array of label section names for `search_type: "label"`.
 - `fields`: array of dot-paths to project from each record (supports nested arrays such as `products.active_ingredients.name`).
-- `max_bytes`: hard byte limit on the serialized MCP response (`1024` to `2000000`; defaults to `100000` for compact modes and `500000` for `"full"`).
+- `max_bytes`: hard byte limit on the serialized JSON text payload (`1024` to `2000000`; defaults to `100000` for compact modes and `500000` for `"full"`).
 
-If the byte cap trims records, the response includes `truncated_by_byte_cap: true` and `next_skip` so that you can paginate without repeating records. If the first matching record exceeds `max_bytes`, the response preserves the total match count and instructs you to narrow `detail`, `sections`, or `fields`, or to raise `max_bytes`.
+If the byte cap trims records on a non-count search and at least one record fits, the response includes `truncated_by_byte_cap: true` and `next_skip` so that you can paginate without repeating records. Count aggregations and oversized first records omit `next_skip`. If the first matching record exceeds `max_bytes`, the response preserves the total match count and instructs you to narrow `detail`, `sections`, or `fields`, or to raise `max_bytes`.
 
 #### FAERS Filters on `fda_info`
 
@@ -160,7 +158,7 @@ Use standard spaces around `AND`, `OR`, and `TO` in `search_term`. Do not write 
 }
 ```
 
-**Boolean and date-range query:**
+**Boolean query:**
 ```json
 {
   "method": "lookup_drug",
@@ -185,7 +183,7 @@ Use standard spaces around `AND`, `OR`, and `TO` in `search_term`. Do not write 
 
 The server downloads the official FDA Orange Book ZIP archive and the monthly FDA Purple Book CSV file on first local query, builds a local SQLite database (`data/orange-purple-book.db`) atomically, and refreshes the database after 30 days.
 
-- **Therapeutic equivalence (`get_therapeutic_equivalents`):** Matches generics by active ingredient, dosage form, route, strength, and FDA A-rated TE code (`AB`, `AP`, `AA`, `AT`, `AN`, `AO`, including comma-separated multi-code sets such as `AB1,AB2`). Other strengths appear in `otherStrengthTeRatedGenerics`, incompatible numbered TE groups appear in `otherTeGroupGenerics`, and different formulations appear in `otherFormulationGenerics`.
+- **Therapeutic equivalence (`get_therapeutic_equivalents`):** Selects the matching Reference Listed Drug (RLD) when available, or falls back to another matching brand or ingredient search. When dosage form, route, strength, and numbered TE codes are present, it matches ANDA generics against those fields and separates other strengths (`otherStrengthTeRatedGenerics`), incompatible numbered TE groups (`otherTeGroupGenerics`), non-A-rated rows (`nonTeGenerics`), and other formulations (`otherFormulationGenerics`). When reference form, route, or strength fields are missing, matching falls back to the available fields, so verify clinical substitutability directly in the FDA Orange Book.
 - **Patent cliff (`analyze_patent_cliff`):** Aggregates all NDAs that share the resolved brand's trade name (whether you search by brand or by active ingredient), excludes delisted patents, and deduplicates patents across product numbers and use codes. The `latestListedExpiry` field reports the latest active listed patent or exclusivity date and includes a disclaimer because listed dates do not reflect litigation, settlements, or Paragraph IV challenges.
 - **Biosimilar interchangeability (`get_biosimilar_interchangeability`):** Groups biosimilars by reference-product family. If a query matches multiple reference products (for example, `denosumab` matching both `Prolia` and `Xgeva`, or an applicant name such as `Pfizer`), the response sets `ambiguous: true` and lists `referenceProductFamilies` instead of merging unrelated families.
 

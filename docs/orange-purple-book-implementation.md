@@ -25,15 +25,17 @@ Searches `products_fts` using sanitized, token-quoted FTS5 queries so that hyphe
 
 ### `get_therapeutic_equivalents`
 
-1. Resolves the Reference Listed Drug (RLD) from brand products.
-2. Queries ANDA generics that match the RLD's `ingredient`, `dosage_form`, and `route` via the partial expression index `idx_products_anda_ingredient_form_te`.
+1. Resolves the Reference Listed Drug (RLD) from matching brand products, or falls back to another matching brand product or an FTS ingredient search if no RLD row matches.
+2. Queries ANDA generics that match the reference product's `ingredient`, `dosage_form`, and `route` via the partial expression index `idx_products_anda_ingredient_form_te` (falling back to ingredient-only matching if `dosage_form` or `route` is absent).
 3. Parses comma-separated FDA TE codes (such as `AB1,AB2`) into sets and classifies every FDA A-rated code (`AB`, `AP`, `AA`, `AT`, `AN`, `AO`).
-4. Separates results into four arrays so that callers never conflate incompatible products:
-   - `teRatedGenerics`: A-rated generics that match the RLD's formulation, route, strength, and numbered TE group.
+4. Separates results into five arrays so that callers can inspect equivalence groups and limitations explicitly:
+   - `teRatedGenerics`: A-rated generics that match the selected reference's formulation, route, numbered TE group (when present), and strength (when both reference and generic strengths are present).
    - `otherStrengthTeRatedGenerics`: A-rated generics in the same formulation, route, and TE group at other strengths.
    - `otherTeGroupGenerics`: A-rated generics in the same formulation and route that belong to a different numbered TE group (for example, `AB1` vs `AB2`).
    - `nonTeGenerics`: non-A-rated or unrated generics in the same formulation and route.
    - `otherFormulationGenerics`: generics that share the active ingredient in a different dosage form or route (for example, liposomal vs conventional injectable doxorubicin).
+
+Because a non-RLD fallback or missing strength/form metadata can broaden matches, verify clinical substitutability directly in the official FDA Orange Book.
 
 ### `get_patent_exclusivity`
 

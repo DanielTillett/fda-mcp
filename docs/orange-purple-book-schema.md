@@ -154,7 +154,7 @@ CREATE INDEX IF NOT EXISTS idx_biologics_interchangeable ON biologics(interchang
 
 ## Full-Text Search Tables
 
-The builder populates two FTS5 virtual tables inside the atomic rebuild transaction:
+The builder populates two FTS5 virtual tables inside the temporary database before closing and atomically renaming it into `data/orange-purple-book.db`:
 
 ```sql
 CREATE VIRTUAL TABLE IF NOT EXISTS products_fts USING fts5(
