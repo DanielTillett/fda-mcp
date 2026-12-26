@@ -18,7 +18,6 @@ export interface PromptRegistry {
   register(prompt: BasePrompt): void;
   registerAll(server: McpServer): void;
   get(name: string): BasePrompt | undefined;
-  list(): BasePrompt[];
   clearCaches(requestId?: string): void;
 }
 
@@ -118,10 +117,6 @@ export class FdaPromptRegistry implements PromptRegistry {
     return this.prompts.get(name);
   }
 
-  public list(): BasePrompt[] {
-    return Array.from(this.prompts.values());
-  }
-
   public clearCaches(requestId?: string): void {
     let clearedCount = 0;
 
@@ -188,10 +183,6 @@ export { MarketIntelPrompt } from './market-intel.js';
 export { BasePrompt } from './base.js';
 
 // Utility functions
-export function createPromptRegistry(): FdaPromptRegistry {
-  return new FdaPromptRegistry();
-}
-
 export async function registerDefaultPrompts(server: McpServer): Promise<void> {
   try {
     // Import settings manager (done here to avoid circular dependencies)

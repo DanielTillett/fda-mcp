@@ -942,12 +942,3 @@ export class FdaFieldValidator implements FieldValidator {
 
 // Create singleton instance
 export const fieldValidator = new FdaFieldValidator();
-
-// Export validation utilities
-export function validateFieldForSearchType(field: string, searchType: FdaSearchType): boolean {
-  return fieldValidator.validateField(field, searchType);
-}
-
-export function getValidFieldsForSearchType(searchType: FdaSearchType): string[] {
-  return fieldValidator.getValidFields(searchType);
-}

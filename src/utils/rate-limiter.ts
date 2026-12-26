@@ -4,7 +4,6 @@
 
 import { logger } from '../logging/index.js';
 import { config } from '../config/index.js';
-import { errorHandler } from '../errors/index.js';
 
 export interface RateLimitOptions {
   windowMs: number;
@@ -146,16 +145,6 @@ export class RateLimiter {
     return info;
   }
 
-  public reset(identifier: string, requestId?: string): void {
-    const key = this.getKey(identifier);
-    this.store.delete(key);
-
-    logger.debug('Rate limit reset', { identifier }, {
-      component: 'RATE_LIMITER',
-      requestId
-    });
-  }
-
   public resetAll(requestId?: string): void {
     const size = this.store.size;
     this.store.clear();
@@ -178,15 +167,6 @@ export class RateLimiter {
     };
   }
 
-  public getEntry(identifier: string): RateLimitEntry | undefined {
-    const key = this.getKey(identifier);
-    return this.store.get(key);
-  }
-
-  public getAllEntries(): Array<[string, RateLimitEntry]> {
-    return Array.from(this.store.entries());
-  }
-
   public setOptions(options: Partial<RateLimitOptions>): void {
     if (options.windowMs !== undefined) {
       this.windowMs = options.windowMs;
@@ -201,22 +181,6 @@ export class RateLimiter {
     logger.debug('Rate limiter options updated', options, {
       component: 'RATE_LIMITER'
     });
-  }
-
-  public middleware() {
-    return (identifier: string, requestId?: string) => {
-      const info = this.consume(identifier, requestId);
-
-      if (info.isExceeded) {
-        throw errorHandler.handleRateLimitError(
-          this.maxRequests,
-          this.windowMs,
-          requestId
-        );
-      }
-
-      return info;
-    };
   }
 
   public dispose(): void {

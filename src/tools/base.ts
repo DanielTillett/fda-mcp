@@ -5,12 +5,7 @@
 import { z } from 'zod';
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import {
-  ToolDefinition,
-  ToolExecutionResult,
-  FdaError,
-  FdaErrorType
-} from '../types/index.js';
+import { ToolExecutionResult } from '../types/index.js';
 import { createRequestId, sanitizeError } from '../types/schemas.js';
 
 /**
@@ -33,7 +28,6 @@ export interface CancellationToken {
   reason?: string;
   signal: AbortSignal;
   cancel(reason?: string): void;
-  onCancel(callback: (reason?: string) => void): void;
 }
 
 /**
@@ -42,7 +36,6 @@ export interface CancellationToken {
 export class ToolCancellationToken implements CancellationToken {
   private _cancelled = false;
   private _reason?: string;
-  private _callbacks: Array<(reason?: string) => void> = [];
   private _controller = new AbortController();
 
   constructor(parentSignal?: AbortSignal) {
@@ -75,23 +68,6 @@ export class ToolCancellationToken implements CancellationToken {
     this._cancelled = true;
     this._reason = reason;
     this._controller.abort(reason);
-
-    // Notify all callbacks
-    this._callbacks.forEach(callback => {
-      try {
-        callback(reason);
-      } catch {
-        // Ignore callback errors to prevent cascading failures
-      }
-    });
-  }
-
-  onCancel(callback: (reason?: string) => void): void {
-    if (this._cancelled) {
-      callback(this._reason);
-    } else {
-      this._callbacks.push(callback);
-    }
   }
 }
 
@@ -102,24 +78,11 @@ export abstract class BaseTool<TParams = unknown> {
   protected toolName: string;
   protected description: string;
   protected schema: z.ZodSchema;
-  private activeOperations = new Map<string, ToolCancellationToken>();
-  private progressCallbacks = new Map<string, (progress: ToolProgress) => void>();
 
   constructor(toolName: string, description: string, schema: z.ZodSchema) {
     this.toolName = toolName;
     this.description = description;
     this.schema = schema;
-  }
-
-  /**
-   * Get the tool definition for MCP registration
-   */
-  getToolDefinition(): ToolDefinition {
-    return {
-      name: this.toolName,
-      description: this.description,
-      schema: this.schema
-    };
   }
 
   /**
@@ -156,9 +119,6 @@ export abstract class BaseTool<TParams = unknown> {
     const requestId = createRequestId();
     const startTime = Date.now();
     const cancellationToken = new ToolCancellationToken(parentSignal);
-
-    // Register the operation for potential cancellation
-    this.activeOperations.set(requestId, cancellationToken);
 
     try {
       // Validate parameters
@@ -237,10 +197,6 @@ export abstract class BaseTool<TParams = unknown> {
         sanitized.code || (wasCancelled ? 'OPERATION_CANCELLED' : 'EXECUTION_ERROR'),
         requestId
       );
-    } finally {
-      // Clean up the operation
-      this.activeOperations.delete(requestId);
-      this.progressCallbacks.delete(requestId);
     }
   }
 
@@ -306,51 +262,12 @@ export abstract class BaseTool<TParams = unknown> {
    * Report progress for long-running operations
    */
   protected reportProgress(requestId: string, progress: ToolProgress): void {
-    const callback = this.progressCallbacks.get(requestId);
-    if (callback) {
-      try {
-        callback(progress);
-      } catch {
-        // Ignore callback errors
-      }
-    }
-
-    // Also log progress
     this.log('debug', 'Tool progress update', {
       requestId,
       stage: progress.stage,
       progress: progress.progress,
       message: progress.message
     });
-  }
-
-  /**
-   * Cancel an active operation
-   */
-  public cancelOperation(requestId: string, reason?: string): boolean {
-    const token = this.activeOperations.get(requestId);
-    if (token) {
-      token.cancel(reason);
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Get active operations for this tool
-   */
-  public getActiveOperations(): Array<{requestId: string; startTime: Date}> {
-    return Array.from(this.activeOperations.keys()).map(requestId => ({
-      requestId,
-      startTime: new Date() // Simplified - could track actual start times
-    }));
-  }
-
-  /**
-   * Set progress callback for an operation
-   */
-  public setProgressCallback(requestId: string, callback: (progress: ToolProgress) => void): void {
-    this.progressCallbacks.set(requestId, callback);
   }
 
   /**
@@ -404,24 +321,6 @@ export abstract class BaseTool<TParams = unknown> {
   }
 
   /**
-   * Create a standardized FDA error
-   */
-  protected createFdaError(
-    message: string,
-    type: FdaErrorType,
-    code: string,
-    details?: Record<string, unknown>,
-    requestId?: string
-  ): FdaError {
-    const error = new Error(message) as FdaError;
-    error.type = type;
-    error.code = code;
-    error.details = details;
-    error.requestId = requestId;
-    return error;
-  }
-
-  /**
    * Log tool execution for debugging
    */
   protected log(level: 'info' | 'error' | 'warn' | 'debug', message: string, data?: Record<string, unknown>): void {
@@ -450,12 +349,5 @@ export abstract class BaseTool<TParams = unknown> {
    */
   getDescription(): string {
     return this.description;
-  }
-
-  /**
-   * Get tool schema
-   */
-  getSchema(): z.ZodSchema {
-    return this.schema;
   }
 }

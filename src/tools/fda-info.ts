@@ -702,20 +702,6 @@ export class FdaInfoTool extends BaseTool<FdaRequestParams> {
     return Math.round(totalScore / results.length);
   }
 
-  // Health check method
-  public async healthCheck(requestId: string): Promise<boolean> {
-    try {
-      return await this.apiClient.healthCheck(requestId);
-    } catch (error) {
-      logger.error('FDA tool health check failed', error as Error, {
-        component: 'FDA_TOOL',
-        requestId,
-        operation: 'healthCheck'
-      });
-      return false;
-    }
-  }
-
   // Method to get tool statistics
   public getStats(): {
     cacheStats: Record<string, unknown>;

@@ -213,51 +213,6 @@ export class ErrorHandler {
     );
   }
 
-  public handleNetworkError(
-    error: Error,
-    endpoint: string,
-    requestId?: string
-  ): FdaError {
-    logger.error('Network error', error, {
-      component: 'ERROR_HANDLER',
-      requestId,
-      operation: 'handleNetworkError'
-    });
-
-    return this.createError(
-      FdaErrorType.NETWORK_ERROR,
-      `Network error accessing ${endpoint}: ${error.message}`,
-      'NETWORK_ERROR',
-      { endpoint, originalError: error.message },
-      error,
-      requestId
-    );
-  }
-
-  public handleTimeoutError(
-    timeout: number,
-    endpoint: string,
-    requestId?: string
-  ): FdaError {
-    logger.warn('Request timeout', {
-      timeout: `${timeout}ms`,
-      endpoint
-    }, {
-      component: 'ERROR_HANDLER',
-      requestId,
-      operation: 'handleTimeoutError'
-    });
-
-    return this.createError(
-      FdaErrorType.TIMEOUT_ERROR,
-      `Request timeout after ${timeout}ms for ${endpoint}`,
-      'REQUEST_TIMEOUT',
-      { timeout, endpoint },
-      undefined,
-      requestId
-    );
-  }
-
   public handleRateLimitError(
     limit: number,
     window: number,
@@ -378,27 +333,6 @@ export class ErrorHandler {
       default:
         return 1000;
     }
-  }
-
-  public sanitizeErrorForResponse(error: FdaError): {
-    message: string;
-    code: string;
-    type: string;
-    details?: Record<string, unknown>;
-  } {
-    // Remove sensitive information for client responses
-    const sanitizedDetails = error.details ? { ...error.details } : undefined;
-    if (sanitizedDetails) {
-      delete sanitizedDetails.originalError;
-      delete sanitizedDetails.stack;
-    }
-
-    return {
-      message: error.message,
-      code: error.code,
-      type: error.type,
-      details: sanitizedDetails
-    };
   }
 }
 

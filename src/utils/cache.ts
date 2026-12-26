@@ -3,7 +3,6 @@
  */
 
 import { logger } from '../logging/index.js';
-import { DEFAULT_CACHE_KEYS } from '../config/defaults.js';
 
 export interface CacheEntry<T = unknown> {
   value: T;
@@ -348,10 +347,6 @@ export class CacheService {
     this.maxEntryBytes = Math.max(0, Math.floor(maxEntryBytes));
   }
 
-  public setDefaultTtl(ttl: number): void {
-    this.defaultTtl = ttl;
-  }
-
   public getCacheUtilization(): {
     currentSize: number;
     maxSize: number;
@@ -382,62 +377,6 @@ export class CacheService {
       byteUtilizationPercent: Math.round(byteUtilizationPercent),
       memoryPressure
     };
-  }
-
-  // Convenience methods for different cache types
-  public setDrugSearch(searchTerm: string, searchType: string, data: unknown, requestId?: string): void {
-    const key = `${DEFAULT_CACHE_KEYS.drug_search}${searchType}:${searchTerm}`;
-    this.set(key, data, undefined, requestId);
-  }
-
-  public getDrugSearch(searchTerm: string, searchType: string, requestId?: string): unknown {
-    const key = `${DEFAULT_CACHE_KEYS.drug_search}${searchType}:${searchTerm}`;
-    return this.get(key, requestId);
-  }
-
-  public setDeviceSearch(searchTerm: string, searchType: string, data: unknown, requestId?: string): void {
-    const key = `${DEFAULT_CACHE_KEYS.device_search}${searchType}:${searchTerm}`;
-    this.set(key, data, undefined, requestId);
-  }
-
-  public getDeviceSearch(searchTerm: string, searchType: string, requestId?: string): unknown {
-    const key = `${DEFAULT_CACHE_KEYS.device_search}${searchType}:${searchTerm}`;
-    return this.get(key, requestId);
-  }
-
-  public setPromptResult(promptName: string, params: unknown, result: unknown, requestId?: string): void {
-    const paramsHash = this.hashParams(params);
-    const key = `${DEFAULT_CACHE_KEYS.prompt_result}${promptName}:${paramsHash}`;
-    this.set(key, result, undefined, requestId);
-  }
-
-  public getPromptResult(promptName: string, params: unknown, requestId?: string): unknown {
-    const paramsHash = this.hashParams(params);
-    const key = `${DEFAULT_CACHE_KEYS.prompt_result}${promptName}:${paramsHash}`;
-    return this.get(key, requestId);
-  }
-
-  public setToolResult(toolName: string, params: unknown, result: unknown, requestId?: string): void {
-    const paramsHash = this.hashParams(params);
-    const key = `${DEFAULT_CACHE_KEYS.tool_result}${toolName}:${paramsHash}`;
-    this.set(key, result, undefined, requestId);
-  }
-
-  public getToolResult(toolName: string, params: unknown, requestId?: string): unknown {
-    const paramsHash = this.hashParams(params);
-    const key = `${DEFAULT_CACHE_KEYS.tool_result}${toolName}:${paramsHash}`;
-    return this.get(key, requestId);
-  }
-
-  private hashParams(params: unknown): string {
-    const str = JSON.stringify(params, Object.keys(params ?? {}).sort());
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash;
-    }
-    return Math.abs(hash).toString(36);
   }
 
   public dispose(): void {

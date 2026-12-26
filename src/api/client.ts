@@ -419,7 +419,6 @@ export class FdaApiClient {
     return fieldValidator.getValidFields(searchType);
   }
 
-
   private getEndpoint(method: FdaMethod, searchType: FdaSearchType): string {
     if (method === 'lookup_drug') {
       const drugType = searchType as keyof typeof FDA_API_ENDPOINTS.drug;
@@ -917,48 +916,8 @@ export class FdaApiClient {
     };
   }
 
-  public async healthCheck(requestId: string): Promise<boolean> {
-    try {
-      await this.rawQuery(
-        '/drug/drugsfda.json',
-        new URLSearchParams([
-          ['search', 'sponsor_name:pfizer'],
-          ['limit', '1']
-        ]),
-        requestId,
-        { timeout: 5000 }
-      );
-      return true;
-    } catch (error) {
-      logger.error('FDA API health check failed', error as Error, {
-        component: 'FDA_API_CLIENT',
-        requestId,
-        operation: 'healthCheck'
-      });
-      return false;
-    }
-  }
-
-  public getBaseUrl(): string {
-    return this.baseUrl;
-  }
-
   public setTimeout(timeout: number): void {
     this.timeout = timeout;
-  }
-
-  /**
-   * Clear all ongoing requests (useful for cleanup/testing)
-   */
-  public clearOngoingRequests(): void {
-    const clearedCount = this.ongoingRequests.size;
-    this.ongoingRequests.clear();
-
-    if (clearedCount > 0) {
-      logger.warn(`Cleared ${clearedCount} ongoing requests from deduplication cache`, {}, {
-        component: 'FDA_API_CLIENT'
-      });
-    }
   }
 
   /**

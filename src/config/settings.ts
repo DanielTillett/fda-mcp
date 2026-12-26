@@ -275,28 +275,6 @@ class SettingsManager {
   }
 
   /**
-   * Check if a tool is enabled
-   */
-  public isToolEnabled(toolName: keyof ToolsConfig): boolean {
-    const settings = this.getSettings();
-    if (!settings.features.tools.enabled) return false;
-
-    const toolConfig = settings.features.tools[toolName];
-    return toolConfig && typeof toolConfig === 'object' ? toolConfig.enabled : false;
-  }
-
-  /**
-   * Check if a prompt is enabled
-   */
-  public isPromptEnabled(promptName: keyof PromptsConfig): boolean {
-    const settings = this.getSettings();
-    if (!settings.features.prompts.enabled) return false;
-
-    const promptConfig = settings.features.prompts[promptName];
-    return promptConfig && typeof promptConfig === 'object' ? promptConfig.enabled : false;
-  }
-
-  /**
    * Check if a resource is enabled
    */
   public isResourceEnabled(resourceName: keyof ResourcesConfig): boolean {
@@ -359,32 +337,6 @@ class SettingsManager {
     }
 
     return enabledResources;
-  }
-
-  /**
-   * Reload settings from file
-   */
-  public reloadSettings(): FdaServerSettings {
-    this.settings = null;
-    return this.loadSettings();
-  }
-
-  /**
-   * Get settings summary for logging
-   */
-  public getSettingsSummary(): Record<string, unknown> {
-    const settings = this.getSettings();
-
-    return {
-      toolsEnabled: settings.features.tools.enabled,
-      promptsEnabled: settings.features.prompts.enabled,
-      resourcesEnabled: settings.features.resources.enabled,
-      enabledToolsCount: this.getEnabledTools().length,
-      enabledPromptsCount: this.getEnabledPrompts().length,
-      enabledResourcesCount: this.getEnabledResources().length,
-      cachingEnabled: settings.caching.enabled,
-      debugMode: settings.development.enableDebugMode
-    };
   }
 }
 

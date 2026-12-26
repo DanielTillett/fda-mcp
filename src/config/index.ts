@@ -43,10 +43,6 @@ export class ConfigManager {
     return { ...this.config };
   }
 
-  public updateConfig(updates: Partial<FdaServerConfig>): void {
-    this.config = { ...this.config, ...updates };
-  }
-
   public getApiBaseUrl(): string {
     return this.config.fdaApiBaseUrl;
   }
@@ -67,24 +63,12 @@ export class ConfigManager {
     return this.config.enableRequestLogging;
   }
 
-  public getMaxConcurrentRequests(): number {
-    return this.config.maxConcurrentRequests;
-  }
-
   public getRateLimitPerMinute(): number {
     return this.config.rateLimitPerMinute;
   }
 
   public isDevelopment(): boolean {
     return process.env.NODE_ENV === 'development';
-  }
-
-  public isProduction(): boolean {
-    return process.env.NODE_ENV === 'production';
-  }
-
-  public isTest(): boolean {
-    return process.env.NODE_ENV === 'test';
   }
 
   public validateConfig(): void {
@@ -107,10 +91,6 @@ export class ConfigManager {
       ).join('\n');
       throw new Error(`Configuration validation failed:\n${errors}`);
     }
-  }
-
-  public reset(): void {
-    this.config = this.loadConfiguration();
   }
 
   public toJSON(): FdaServerConfig {

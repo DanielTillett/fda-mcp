@@ -2,7 +2,6 @@
  * Tool registry and management for FDA MCP Server
  */
 
-import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { BaseTool } from './base.js';
 import { FdaInfoTool } from './fda-info.js';
@@ -11,22 +10,12 @@ import { GetLabelSectionsTool, CompareLabelsTool } from './label-tools.js';
 import { SummariseAdverseEventsTool } from './faers-summary.js';
 import { GetApprovalHistoryTool } from './approval-history.js';
 import { logger } from '../logging/index.js';
-import { paginationService, PaginatedRequest, PaginatedResponse } from '../utils/pagination.js';
-
-export interface ToolListItem {
-  name: string;
-  description: string;
-  schema: Record<string, unknown>;
-}
 
 export interface ToolRegistry {
   tools: Map<string, BaseTool>;
   register(tool: BaseTool): void;
   registerAll(server: McpServer): void;
   get(name: string): BaseTool | undefined;
-  list(): BaseTool[];
-  listPaginated(request: PaginatedRequest): PaginatedResponse<ToolListItem>;
-  healthCheck(requestId: string): Promise<Record<string, boolean>>;
   getStats(): Record<string, unknown>;
   clearCaches(requestId?: string): void;
 }
@@ -116,139 +105,6 @@ export class FdaToolRegistry implements ToolRegistry {
 
   public get(name: string): BaseTool | undefined {
     return this.tools.get(name);
-  }
-
-  public list(): BaseTool[] {
-    return Array.from(this.tools.values());
-  }
-
-  public listPaginated(request: PaginatedRequest): PaginatedResponse<ToolListItem> {
-    const allTools = Array.from(this.tools.values()).map(tool => ({
-      name: tool.getName(),
-      description: tool.getDescription(),
-      schema: this.extractSchemaDefinition(tool.getSchema())
-    }));
-
-    return paginationService.paginateArray(allTools, request);
-  }
-
-  private unwrapZodObject(schema: z.ZodTypeAny): z.ZodRawShape | undefined {
-    while (schema instanceof z.ZodEffects) schema = schema.innerType();
-    return schema instanceof z.ZodObject ? schema.shape : undefined;
-  }
-
-  private extractSchemaDefinition(schema: z.ZodTypeAny): Record<string, unknown> {
-    try {
-      const unwrapped = this.unwrapZodObject(schema);
-      if (unwrapped) {
-        const shape: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(unwrapped)) {
-          shape[key] = {
-            type: this.getZodType(value),
-            description: this.getZodDescription(value)
-          };
-        }
-        return {
-          type: 'object',
-          properties: shape,
-          required: this.getRequiredFields(schema)
-        };
-      }
-      return { type: 'object' };
-    } catch (error) {
-      logger.warn('Failed to extract schema definition', { error: (error as Error).message }, {
-        component: 'TOOL_REGISTRY'
-      });
-      return { type: 'object' };
-    }
-  }
-
-  private getZodType(zodSchema: z.ZodTypeAny): string {
-    if (!zodSchema || typeof zodSchema !== 'object') return 'unknown';
-
-    const typeName = zodSchema.constructor?.name || 'unknown';
-    switch (typeName) {
-      case 'ZodString': return 'string';
-      case 'ZodNumber': return 'number';
-      case 'ZodBoolean': return 'boolean';
-      case 'ZodArray': return 'array';
-      case 'ZodObject': return 'object';
-      case 'ZodEnum': return 'string';
-      case 'ZodOptional':
-      case 'ZodDefault':
-        return this.getZodType(zodSchema._def?.innerType);
-      default: return 'unknown';
-    }
-  }
-
-  private getZodDescription(zodSchema: z.ZodTypeAny): string | undefined {
-    try {
-      return zodSchema._def?.description;
-    } catch {
-      return undefined;
-    }
-  }
-
-  private getRequiredFields(schema: z.ZodTypeAny): string[] {
-    try {
-      const unwrapped = this.unwrapZodObject(schema);
-      const shape = unwrapped;
-      if (shape && typeof shape === 'object') {
-        const required: string[] = [];
-        for (const [key, value] of Object.entries(shape)) {
-          const typeName = value._def?.typeName || '';
-          if (!typeName.includes('Optional') && !typeName.includes('Default')) {
-            required.push(key);
-          }
-        }
-        return required;
-      }
-      return [];
-    } catch {
-      return [];
-    }
-  }
-
-  public async healthCheck(requestId: string): Promise<Record<string, boolean>> {
-    const results: Record<string, boolean> = {};
-
-    const healthCheckPromises = Array.from(this.tools.entries()).map(
-      async ([name, tool]) => {
-        try {
-          // Check if tool has a health check method
-          if ('healthCheck' in tool && typeof tool.healthCheck === 'function') {
-            const isHealthy = await tool.healthCheck(requestId);
-            results[name] = isHealthy;
-          } else {
-            // Default to true if no health check method
-            results[name] = true;
-          }
-        } catch (error) {
-          logger.error(`Health check failed for tool ${name}`, error as Error, {
-            component: 'TOOL_REGISTRY',
-            requestId,
-            operation: 'healthCheck'
-          });
-          results[name] = false;
-        }
-      }
-    );
-
-    await Promise.all(healthCheckPromises);
-
-    const healthyCount = Object.values(results).filter(Boolean).length;
-    const totalCount = Object.keys(results).length;
-
-    logger.info('Tool health check completed', {
-      healthy: healthyCount,
-      total: totalCount,
-      results
-    }, {
-      component: 'TOOL_REGISTRY',
-      requestId
-    });
-
-    return results;
   }
 
   public getStats(): Record<string, unknown> {
@@ -345,10 +201,6 @@ export { GetApprovalHistoryTool } from './approval-history.js';
 export { BaseTool } from './base.js';
 
 // Utility functions
-export function createToolRegistry(): FdaToolRegistry {
-  return new FdaToolRegistry();
-}
-
 export async function registerDefaultTools(server: McpServer): Promise<void> {
   try {
     // Import settings manager (done here to avoid circular dependencies)

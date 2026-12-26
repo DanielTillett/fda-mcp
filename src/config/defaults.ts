@@ -82,76 +82,6 @@ export const DEFAULT_CONFIGURATION: ConfigurationDefaults = {
   }
 };
 
-export const DEVELOPMENT_OVERRIDES = {
-  logging: {
-    level: 'debug' as const,
-    enableRequestLogging: true,
-    enableResponseLogging: true,
-    enableErrorLogging: true
-  },
-  performance: {
-    cacheEnabled: false
-  },
-  features: {
-    enableMetrics: true
-  }
-};
-
-export const PRODUCTION_OVERRIDES = {
-  logging: {
-    level: 'warn' as const,
-    enableRequestLogging: false,
-    enableResponseLogging: false,
-    enableErrorLogging: true,
-    logDestination: 'file' as const,
-    logFilePath: '/var/log/fda-mcp-server.log'
-  },
-  performance: {
-    maxConcurrentRequests: 50,
-    rateLimitPerMinute: 1000,
-    cacheEnabled: true
-  },
-  security: {
-    corsOrigins: [],
-    trustProxy: true
-  }
-};
-
-export const TEST_OVERRIDES = {
-  logging: {
-    level: 'error' as const,
-    enableRequestLogging: false,
-    enableResponseLogging: false,
-    enableErrorLogging: false
-  },
-  api: {
-    timeout: 5000,
-    retryAttempts: 1
-  },
-  performance: {
-    maxConcurrentRequests: 5,
-    rateLimitPerMinute: 100,
-    cacheEnabled: false
-  },
-  features: {
-    enableMetrics: false,
-    enableHealthCheck: false
-  }
-};
-
-export function getEnvironmentDefaults(nodeEnv: string) {
-  switch (nodeEnv) {
-    case 'development':
-      return DEVELOPMENT_OVERRIDES;
-    case 'production':
-      return PRODUCTION_OVERRIDES;
-    case 'test':
-      return TEST_OVERRIDES;
-    default:
-      return {};
-  }
-}
-
 export const FDA_API_ENDPOINTS = {
   drug: {
     general: '/drug/drugsfda.json',
@@ -195,11 +125,4 @@ export const DEFAULT_QUERY_LIMITS = {
   min: 1,
   max: 100,
   default: 10
-};
-
-export const DEFAULT_CACHE_KEYS = {
-  drug_search: 'drug:search:',
-  device_search: 'device:search:',
-  prompt_result: 'prompt:result:',
-  tool_result: 'tool:result:'
 };

@@ -34,7 +34,6 @@ export interface ServerStats {
 export class FdaMcpServer {
   private server: McpServer;
   private startTime: Date;
-  private isInitialized = false;
   private lifecycleManager: FdaLifecycleManager;
 
   constructor() {
@@ -142,8 +141,6 @@ export class FdaMcpServer {
 
       // Setup lifecycle handlers
       this.setupLifecycleHandlers();
-
-      this.isInitialized = true;
 
       logger.serverReady();
 
@@ -259,61 +256,6 @@ export class FdaMcpServer {
     }
   }
 
-  public async getHealthStatus(requestId: string): Promise<{
-    status: string;
-    timestamp: string;
-    version: string;
-    uptime: number;
-    checks: Record<string, boolean>;
-  }> {
-    try {
-      // Perform health checks
-      const toolHealthCheck = await toolRegistry.healthCheck(requestId);
-      const allToolsHealthy = Object.values(toolHealthCheck).every(Boolean);
-
-      // Simple API connectivity check
-      const fdaInfoTool = toolRegistry.get('fda_info');
-      const apiHealthy = fdaInfoTool && 'healthCheck' in fdaInfoTool && typeof fdaInfoTool.healthCheck === 'function'
-        ? await fdaInfoTool.healthCheck(requestId) : false;
-
-      return {
-        status: allToolsHealthy && apiHealthy ? 'healthy' : 'unhealthy',
-        timestamp: new Date().toISOString(),
-        version: config.getConfig().version,
-        uptime: Date.now() - this.startTime.getTime(),
-        checks: {
-          tools: allToolsHealthy,
-          api: apiHealthy,
-          cache: true, // Cache service is always available
-          config: true  // If we got here, config is valid
-        }
-      };
-    } catch (error) {
-      logger.error('Health check failed', error as Error, {
-        component: 'FDA_MCP_SERVER',
-        requestId,
-        operation: 'getHealthStatus'
-      });
-
-      return {
-        status: 'unhealthy',
-        timestamp: new Date().toISOString(),
-        version: config.getConfig().version,
-        uptime: Date.now() - this.startTime.getTime(),
-        checks: {
-          tools: false,
-          api: false,
-          cache: false,
-          config: false
-        }
-      };
-    }
-  }
-
-  public getLifecycleManager(): FdaLifecycleManager {
-    return this.lifecycleManager;
-  }
-
   public getStats(): ServerStats {
     return {
       uptime: Date.now() - this.startTime.getTime(),
@@ -369,10 +311,6 @@ export class FdaMcpServer {
 
   public getServer(): McpServer {
     return this.server;
-  }
-
-  public isReady(): boolean {
-    return this.isInitialized;
   }
 
   public getUptime(): number {

@@ -10,7 +10,6 @@ import {
   GetPromptRequestSchema
 } from '@modelcontextprotocol/sdk/types.js';
 import {
-  PromptDefinition,
   PromptExecutionResult,
   LegacyPromptSchema
 } from '../types/index.js';
@@ -35,17 +34,6 @@ export abstract class BasePrompt<TParams = unknown> {
     this.promptName = promptName;
     this.description = description;
     this.argsSchema = argsSchema;
-  }
-
-  /**
-   * Get the prompt definition for modern MCP
-   */
-  getPromptDefinition(): PromptDefinition {
-    return {
-      name: this.promptName,
-      description: this.description,
-      argsSchema: this.argsSchema
-    };
   }
 
   /**
@@ -224,12 +212,5 @@ export abstract class BasePrompt<TParams = unknown> {
    */
   getDescription(): string {
     return this.description;
-  }
-
-  /**
-   * Get prompt arguments schema
-   */
-  getArgsSchema(): PromptArgs {
-    return this.argsSchema;
   }
 }

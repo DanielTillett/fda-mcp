@@ -141,19 +141,3 @@ export function sanitizeError(error: unknown): { message: string; code?: string 
     code: 'UNKNOWN_ERROR'
   };
 }
-
-// ============================================================================
-// Type Guards
-// ============================================================================
-
-export function isErrorResponse(response: unknown): response is z.infer<typeof ErrorResponseSchema> {
-  return ErrorResponseSchema.safeParse(response).success;
-}
-
-export function isSuccessResponse(response: unknown): response is z.infer<typeof SuccessResponseSchema> {
-  return SuccessResponseSchema.safeParse(response).success;
-}
-
-export function isValidLogLevel(level: string): level is z.infer<typeof LogLevelSchema> {
-  return LogLevelSchema.safeParse(level).success;
-}

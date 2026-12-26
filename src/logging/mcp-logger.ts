@@ -64,13 +64,6 @@ export class McpLogger {
   }
 
   /**
-   * Get current minimum log level
-   */
-  public getLevel(): McpLogLevel {
-    return this.minimumLevel;
-  }
-
-  /**
    * Check if message should be logged based on level
    */
   private shouldLog(level: McpLogLevel): boolean {
@@ -161,65 +154,10 @@ export class McpLogger {
   }
 
   /**
-   * Emergency: System is unusable
-   */
-  public emergency(message: string, data?: unknown): void {
-    this.sendLogMessage('emergency', {
-      message,
-      timestamp: new Date().toISOString(),
-      ...data as object
-    });
-  }
-
-  /**
-   * Alert: Immediate action required
-   */
-  public alert(message: string, data?: unknown): void {
-    this.sendLogMessage('alert', {
-      message,
-      timestamp: new Date().toISOString(),
-      ...data as object
-    });
-  }
-
-  /**
-   * Critical: Critical conditions
-   */
-  public critical(message: string, data?: unknown): void {
-    this.sendLogMessage('critical', {
-      message,
-      timestamp: new Date().toISOString(),
-      ...data as object
-    });
-  }
-
-  /**
    * Error: Error conditions
    */
   public error(message: string, data?: unknown): void {
     this.sendLogMessage('error', {
-      message,
-      timestamp: new Date().toISOString(),
-      ...data as object
-    });
-  }
-
-  /**
-   * Warning: Warning conditions
-   */
-  public warning(message: string, data?: unknown): void {
-    this.sendLogMessage('warning', {
-      message,
-      timestamp: new Date().toISOString(),
-      ...data as object
-    });
-  }
-
-  /**
-   * Notice: Normal but significant events
-   */
-  public notice(message: string, data?: unknown): void {
-    this.sendLogMessage('notice', {
       message,
       timestamp: new Date().toISOString(),
       ...data as object
@@ -246,20 +184,6 @@ export class McpLogger {
       timestamp: new Date().toISOString(),
       ...data as object
     });
-  }
-
-  /**
-   * Create child logger with specific context
-   */
-  public createChildLogger(loggerName: string): McpLogger {
-    const child = new McpLogger({
-      minimumLevel: this.minimumLevel,
-      rateLimitPerSecond: this.rateLimitPerSecond,
-      loggerName
-    });
-
-    child.setNotificationCallback(this.notificationCallback!);
-    return child;
   }
 
   /**

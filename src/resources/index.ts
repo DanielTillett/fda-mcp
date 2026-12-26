@@ -3,7 +3,7 @@
  * Manages resource registration and lookup
  */
 
-import { BaseResource, ResourceDefinition } from './base.js';
+import { BaseResource } from './base.js';
 // ServerInfoResource removed - not needed
 import { CurrentSafetyAlertsResource } from './current-safety-alerts.js';
 import { TopDrugsByAdverseEventsResource } from './trending-adverse-events.js';
@@ -14,8 +14,6 @@ import { CurrentShortagesResource } from './current-shortages.js';
 import { HighRiskTherapeuticAreasResource } from './high-risk-therapeutic-areas.js';
 import { RegulatoryPathwaysResource } from './regulatory-pathways.js';
 import { logger } from '../logging/index.js';
-import { paginationService } from '../utils/pagination.js';
-import { PaginatedRequest, PaginatedResponse } from '../utils/pagination.js';
 
 /**
  * Registry for managing MCP resources
@@ -58,44 +56,10 @@ class ResourceRegistry {
   }
 
   /**
-   * List all registered resources
-   */
-  list(): ResourceDefinition[] {
-    return Array.from(this.resources.values()).map(resource =>
-      resource.getResourceDefinition()
-    );
-  }
-
-  /**
-   * List resources with pagination support
-   */
-  listPaginated(request: PaginatedRequest): PaginatedResponse<ResourceDefinition> {
-    const allResources = this.list();
-    return paginationService.paginateArray(allResources, request, 10);
-  }
-
-  /**
    * Check if a resource exists
    */
   has(uri: string): boolean {
     return this.resources.has(uri);
-  }
-
-  /**
-   * Remove a resource
-   */
-  unregister(uri: string): boolean {
-    const removed = this.resources.delete(uri);
-
-    if (removed) {
-      logger.debug('Resource unregistered', {
-        resourceUri: uri
-      }, {
-        component: 'RESOURCE_REGISTRY'
-      });
-    }
-
-    return removed;
   }
 
   /**
@@ -239,4 +203,3 @@ export {
   HighRiskTherapeuticAreasResource,
   RegulatoryPathwaysResource
 };
-export type { ResourceDefinition } from './base.js';

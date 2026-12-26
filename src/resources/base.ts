@@ -5,14 +5,6 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
-export interface ResourceDefinition {
-  uri: string;
-  name: string;
-  description?: string;
-  mimeType?: string;
-  metadata?: Record<string, unknown>;
-}
-
 export interface ResourceContent {
   uri: string;
   mimeType: string;
@@ -40,18 +32,6 @@ export abstract class BaseResource {
     this.name = name;
     this.description = description;
     this.mimeType = mimeType;
-  }
-
-  /**
-   * Get the resource definition for MCP registration
-   */
-  getResourceDefinition(): ResourceDefinition {
-    return {
-      uri: this.resourceUri,
-      name: this.name,
-      description: this.description,
-      mimeType: this.mimeType
-    };
   }
 
   /**

@@ -125,19 +125,6 @@ export class Logger {
     });
   }
 
-  public request(method: string, url: string, requestId: string, duration?: number): void {
-    if (!this.enableRequestLogging) {
-      return;
-    }
-
-    this.info(`${method} ${url}`, {
-      duration: duration ? `${duration}ms` : undefined
-    }, {
-      component: 'HTTP',
-      requestId
-    });
-  }
-
   public response(status: number, requestId: string, duration: number, size?: number): void {
     if (!this.enableRequestLogging) {
       return;
@@ -180,16 +167,6 @@ export class Logger {
       component: 'TOOL',
       requestId,
       operation: toolName
-    });
-  }
-
-  public promptExecution(promptName: string, params: Record<string, unknown>, requestId: string): void {
-    this.info(`Prompt execution: ${promptName}`, {
-      params
-    }, {
-      component: 'PROMPT',
-      requestId,
-      operation: promptName
     });
   }
 
@@ -239,40 +216,6 @@ export class Logger {
     this.info('FDA MCP Server shutting down', {}, {
       component: 'SERVER'
     });
-  }
-
-  public setLogLevel(level: LogLevel): void {
-    this.logLevel = level;
-    this.info(`Log level changed to ${level}`, {}, {
-      component: 'LOGGER'
-    });
-  }
-
-  public createChildLogger(context: LogContext): ChildLogger {
-    return new ChildLogger(this, context);
-  }
-}
-
-export class ChildLogger {
-  constructor(
-    private parent: Logger,
-    private context: LogContext
-  ) {}
-
-  public error(message: string, error?: Error, additionalContext?: Partial<LogContext>): void {
-    this.parent.error(message, error, { ...this.context, ...additionalContext });
-  }
-
-  public warn(message: string, data?: Record<string, unknown>, additionalContext?: Partial<LogContext>): void {
-    this.parent.warn(message, data, { ...this.context, ...additionalContext });
-  }
-
-  public info(message: string, data?: Record<string, unknown>, additionalContext?: Partial<LogContext>): void {
-    this.parent.info(message, data, { ...this.context, ...additionalContext });
-  }
-
-  public debug(message: string, data?: Record<string, unknown>, additionalContext?: Partial<LogContext>): void {
-    this.parent.debug(message, data, { ...this.context, ...additionalContext });
   }
 }
 
