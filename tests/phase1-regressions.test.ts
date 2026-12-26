@@ -169,6 +169,13 @@ test('FdaApiClient treats OpenFDA 404 NOT_FOUND as zero results and retries 429 
     assert.equal(emptyRes.total_results, 0);
     assert.deepEqual(emptyRes.results, []);
 
+    for (const body of [{ unrelated: true }, { results: [], meta: { results: { total: 2 } } }]) {
+      globalThis.fetch = async () => Response.json(body);
+      await assert.rejects(clientNoRetry.search(
+        { method: 'lookup_drug', search_type: 'label', search_term: 'example' }, 'bad-page'
+      ));
+    }
+
     // 2. 429 -> retries and succeeds on 2nd attempt
     let attempts429 = 0;
     globalThis.fetch = (async () => {

@@ -403,8 +403,15 @@ test('McpFdaRequestParamsSchema validates method-specific required fields withou
   );
 });
 
-test('built MCP stdio server publishes full fda_info parameter schema and executes Orange/Purple Book calls', async () => {
-  const buildEntry = path.resolve(process.cwd(), 'build/index.js');
+test('built MCP stdio server publishes full fda_info parameter schema and executes Orange/Purple Book calls', async (t) => {
+  const dir = fs.mkdtempSync(path.join(process.cwd(), '.fda-test-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(path.resolve('build'), path.join(dir, 'build'), { recursive: true });
+  const fixture = makeFixtureData();
+  fs.mkdirSync(path.join(dir, 'data'));
+  buildDatabase(path.join(dir, 'data', 'orange-purple-book.db'),
+    fixture.orangeBook, fixture.purpleBook, fixture.metadata);
+  const buildEntry = path.join(dir, 'build/index.js');
   assert.ok(fs.existsSync(buildEntry), 'build/index.js must exist before running stdio test');
 
   const transport = new StdioClientTransport({

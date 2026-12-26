@@ -882,11 +882,19 @@ export class FdaApiClient {
     effectiveSearchType: FdaSearchType,
     requestId: string
   ): FdaResponse {
-    const results = (data.results as FdaDrugRecord[]) || [];
+    if (!Array.isArray(data.results) || data.results.some(row =>
+      !row || typeof row !== 'object' || Array.isArray(row) || !Object.keys(row).length
+    )) throw new Error('Invalid openFDA results');
+    const results = data.results as FdaDrugRecord[];
     const metaResults = (data.meta?.results as { total?: number; skip?: number; limit?: number } | undefined) || {};
     const total = typeof metaResults.total === 'number' ? metaResults.total : results.length;
     const skip = typeof metaResults.skip === 'number' ? metaResults.skip : (params.skip || 0);
     const limit = typeof metaResults.limit === 'number' ? metaResults.limit : (params.limit || 10);
+
+    if (!Number.isSafeInteger(total) || total < results.length ||
+        (total > skip && results.length === 0 && limit > 0)) {
+      throw new Error('Inconsistent openFDA page');
+    }
 
     logger.debug('Transformed FDA API response', {
       searchType: effectiveSearchType,
