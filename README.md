@@ -104,6 +104,22 @@ Use `resolve_drug` to establish a drug's identifiers before you query other data
 }
 ```
 
+The lists in the response are capped. `list_counts` gives `returned` and `available` for each list, so you can tell when one has been cut.
+
+| List | Maximum returned |
+|------|------------------|
+| `canonical`: `brand_names`, `generic_names`, `active_ingredients` | 20 each |
+| `canonical`: `sponsors`, `dosage_forms`, `routes` | 15 each |
+| `canonical`: `pharm_class_epc`, `pharm_class_moa` | 10 each |
+| `identifiers.application_numbers` | 25 |
+| `identifiers.bla_numbers`, `identifiers.product_ndcs` | 20 each |
+| `identifiers.rxcui` | 15 |
+| `identifiers.unii`, `identifiers.spl_set_ids` | 10 each |
+| `other_matched_products` | 10 product entries, each with up to 3 `brand_names` and a `brand_names_available` count |
+| `cross_mcp_hints.candidate_profiles` (ambiguous matches only) | 5 |
+
+`available` counts the values found in the records examined, not every record that FDA holds. The resolver examines up to 10 Drugs@FDA records, 5 labels, 20 Orange Book rows and 20 Purple Book rows. Under `provenance.sources`, compare `records_examined` with `total_matching`, or the `*_rows_examined` fields with the `*_total_matching` fields, to see whether more records matched. `other_matched_products` can list the same product more than once if several source records describe it.
+
 ### `get_label_sections` and `compare_labels`
 
 Full FDA drug labels often exceed 100,000 characters. Use `get_label_sections` to retrieve only the sections that you need, or use `compare_labels` to compare 2 to 5 drugs across the same sections.
