@@ -1,18 +1,15 @@
-# None
+# Pagination
 
-**Source:** https://open.fda.gov/apis/paging/
+[Query guide](../fda-guide.md#query-reference) · [Original openFDA reference](https://open.fda.gov/apis/paging/)
 
-**Fetched:** Sat Sep 20 10:00:30 BST 2025
+This extract dates from 20 Sep 2025. Check the original reference for current limits.
 
----
 
-## Paging
-
-openFDA is designed primarily for real-time queries. Using combinations of the `skip`/`limit` [parameters](/apis/query-parameters/) you can page through a result set that has up to `26,000` hits. This limit is in place to protect openFDA infrastructure and is sufficient in most cases; however, sometimes it is desirable to navigate through a result set that exceeds `26,000` search matches. If you are unable to narrow your search criteria to decrease the number of hits, consider the following strategies to obtain data from large result sets:
+openFDA is designed primarily for real-time queries. Using combinations of the `skip`/`limit` [parameters](https://open.fda.gov/apis/query-parameters/) you can page through a result set that has up to `26,000` hits. This limit is in place to protect openFDA infrastructure and is sufficient in most cases; however, sometimes it is desirable to navigate through a result set that exceeds `26,000` search matches. If you are unable to narrow your search criteria to decrease the number of hits, consider the following strategies to obtain data from large result sets:
 
 ### Downloads
 
-[Download](/apis/downloads/) the entire dataset in JSON format and use tools such as [jq](https://stedolan.github.io/jq/) to extract the results you need or write custom code to do so.
+[Download](https://open.fda.gov/apis/downloads/) the entire dataset in JSON format and use tools such as [jq](https://stedolan.github.io/jq/) to extract the results you need or write custom code to do so.
 
 ### Search-After
 

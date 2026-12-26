@@ -1,12 +1,9 @@
-# None
+# Query parameters
 
-**Source:** https://open.fda.gov/apis/query-parameters/
+[Query guide](../fda-guide.md#query-reference) · [Original openFDA reference](https://open.fda.gov/apis/query-parameters/)
 
-**Fetched:** Sat Sep 20 10:00:28 BST 2025
+This extract dates from 20 Sep 2025. Check the original reference for current limits.
 
----
-
-## Query parameters
 
 The API supports five query parameters. The basic building block of queries is the `search` parameter. Use it to “filter” requests to the API by looking in specific fields for matches. Each endpoint has its own unique fields that can be searched.
 
@@ -18,4 +15,4 @@ The API supports five query parameters. The basic building block of queries is t
 
 
 
-Currently, the largest allowed value for the `skip` parameter is 25000. See [Paging](/apis/paging/) if you require paging through larger result sets.
+Currently, the largest allowed value for the `skip` parameter is 25000. See [Paging](https://open.fda.gov/apis/paging/) if you require paging through larger result sets.

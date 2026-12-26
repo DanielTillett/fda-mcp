@@ -1,12 +1,9 @@
-# None
+# Advanced syntax
 
-**Source:** https://open.fda.gov/apis/advanced-syntax/
+[Query guide](../fda-guide.md#query-reference) · [Original openFDA reference](https://open.fda.gov/apis/advanced-syntax/)
 
-**Fetched:** Sat Sep 20 10:00:29 BST 2025
+This extract dates from 20 Sep 2025. Check the original reference for current limits.
 
----
-
-## Advanced syntax
 
 ### Spaces
 

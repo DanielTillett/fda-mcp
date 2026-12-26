@@ -1,12 +1,9 @@
-# None
+# Query syntax
 
-**Source:** https://open.fda.gov/apis/query-syntax/
+[Query guide](../fda-guide.md#query-reference) · [Original openFDA reference](https://open.fda.gov/apis/query-syntax/)
 
-**Fetched:** Sat Sep 20 10:00:28 BST 2025
+This extract dates from 20 Sep 2025. Check the original reference for current limits.
 
----
-
-## Query syntax
 
 Queries to the openFDA API are made up of **parameters** joined by an ampersand `&`. Each parameter is followed by an equals sign `=` and an argument.
 

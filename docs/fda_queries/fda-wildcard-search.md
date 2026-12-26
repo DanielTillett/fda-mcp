@@ -1,12 +1,9 @@
-# None
+# Wildcard search
 
-**Source:** https://open.fda.gov/apis/wildcard-search/
+[Query guide](../fda-guide.md#query-reference) · [Original openFDA reference](https://open.fda.gov/apis/wildcard-search/)
 
-**Fetched:** Sat Sep 20 10:00:29 BST 2025
+This extract dates from 20 Sep 2025. Check the original reference for current limits.
 
----
-
-## Wildcard search
 
 Wildcard queries return data that contain terms matching a wildcard pattern.
 

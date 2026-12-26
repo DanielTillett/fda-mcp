@@ -1,12 +1,9 @@
-# None
+# Missing values
 
-**Source:** https://open.fda.gov/apis/missing-values/
+[Query guide](../fda-guide.md#query-reference) · [Original openFDA reference](https://open.fda.gov/apis/missing-values/)
 
-**Fetched:** Sat Sep 20 10:00:30 BST 2025
+This extract dates from 20 Sep 2025. Check the original reference for current limits.
 
----
-
-## Missing (or not missing) values
 
   * `_missing_`: `search` modifier that matches when a field has no value (is empty).
 

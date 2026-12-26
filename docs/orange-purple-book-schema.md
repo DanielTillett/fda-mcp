@@ -1,5 +1,7 @@
 # Orange and Purple Book SQLite Database Schema
 
+[Choose a query](fda-guide.md) · [Server setup](../README.md#connect-a-client) · [Operation reference](../README.md#operation-reference)
+
 This document describes schema version `3` of `data/orange-purple-book.db`, which the server builds with Node's built-in `node:sqlite` module.
 
 ## Tables

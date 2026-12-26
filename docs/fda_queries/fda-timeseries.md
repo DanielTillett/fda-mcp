@@ -1,12 +1,9 @@
-# None
+# Time series
 
-**Source:** https://open.fda.gov/apis/timeseries/
+[Query guide](../fda-guide.md#query-reference) · [Original openFDA reference](https://open.fda.gov/apis/timeseries/)
 
-**Fetched:** Sat Sep 20 10:00:30 BST 2025
+This extract dates from 20 Sep 2025. Check the original reference for current limits.
 
----
-
-## Timeseries
 
 The API supports `count` on date fields, which produces a timeseries at the granularity of **day**. The API returns a complete timeseries.
 

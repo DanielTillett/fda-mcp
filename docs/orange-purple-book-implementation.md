@@ -1,5 +1,7 @@
 # Orange and Purple Book Implementation Guide
 
+[Choose a query](fda-guide.md) · [Server setup](../README.md#connect-a-client) · [Operation reference](../README.md#operation-reference)
+
 ## Overview
 
 The server integrates FDA Orange Book data (small-molecule drug products, patents, and exclusivity) and FDA Purple Book data (licensed biologics, biosimilars, and interchangeable biosimilars) through a runtime download-and-cache SQLite database. The implementation uses Node's built-in `node:sqlite` module and requires no native C++ addons.

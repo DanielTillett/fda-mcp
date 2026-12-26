@@ -1,12 +1,9 @@
-# None
+# Dates and ranges
 
-**Source:** https://open.fda.gov/apis/dates-and-ranges/
+[Query guide](../fda-guide.md#query-reference) · [Original openFDA reference](https://open.fda.gov/apis/dates-and-ranges/)
 
-**Fetched:** Sat Sep 20 10:00:29 BST 2025
+This extract dates from 20 Sep 2025. Check the original reference for current limits.
 
----
-
-## Dates and ranges
 
 The openFDA API supports searching by _range_ in date, numeric, or string fields.
 

@@ -1,36 +1,84 @@
-# Unofficial FDA MCP Server
+# Unofficial FDA MCP server
 
-This Model Context Protocol (MCP) server connects AI clients to the FDA openFDA API, the FDA Orange Book, and the FDA Purple Book. You can use it to look up drug identities, read and compare prescribing labels, run FAERS adverse-event analyses, check drug approvals and FDA review documents, monitor ongoing recalls and shortages, and query local patent, exclusivity, and biosimilar records.
+Look up approvals, prescribing information, recalls and product records in openFDA and the Orange and Purple Books.
 
-## Requirements
+Both BioClaw images compile the included source. The first book query may need a network connection to populate the cache.
 
-- Node.js `^22.13.0` or `>=24.0.0` (the server uses Node's built-in `node:sqlite` module, so no native C++ build is required).
-- Optional: set `FDA_API_KEY` in the environment to raise your openFDA rate limit.
+## Connect a client
 
-## Setup
+Use Node.js 22.13 or later in the 22.x series, or Node.js 24 or later. Run these commands in the repository directory.
 
-Install dependencies and compile the TypeScript source before you connect an MCP client:
-
-```bash
-npm install
+```sh
+npm ci
 npm run build
+npm run lint
+npm test
 ```
 
-Add the compiled server to your MCP client configuration (add `"FDA_API_KEY"` inside `"env"` only if you have an openFDA API key; omit it otherwise so that no placeholder credential is sent):
+Replace `/absolute/path/to` with the directory that contains your checkout. Add this entry to your client’s Model Context Protocol (MCP) configuration. The client starts the server over standard input and output.
 
 ```json
 {
   "mcpServers": {
-    "fda-mcp": {
+    "fda": {
       "command": "node",
-      "args": ["/absolute/path/to/fda-mcp/build/index.js"],
-      "env": {}
+      "args": [
+        "/absolute/path/to/fda-mcp/build/index.js"
+      ]
     }
   }
 }
 ```
 
-## Available Tools
+For higher openFDA rate limits, set `FDA_API_KEY` in the server environment. If you have no key, omit the variable. See [Choose an FDA query](docs/fda-guide.md) for worked examples.
+
+## Try a request
+
+Select `get_approval_history` in your MCP client. Pass this JSON as the tool arguments.
+
+```json
+{
+  "drug_name": "aspirin",
+  "limit": 1
+}
+```
+
+## Use with BioClaw
+
+BioClaw includes FDA. Set `FDA_MCP_SERVER_PATH` only to override that copy. Run `npm run test:drug-regulatory` from BioClaw to check the [whole suite](https://github.com/DanielTillett/bioclaw/blob/main/docs/servers.md). Prepare the other servers in the suite first.
+
+## Operation reference
+
+The server exposes 6 tools and 13 operations.
+
+### `fda_info`
+
+Pass one of these values in `method`. Use `tools/list` to check the input schema. Each row shows the other fields in one example request. A dash means the example used only `method`.
+
+| Method | Example fields |
+| --- | --- |
+| `lookup_drug` | `search_term`, `search_type`, `limit` |
+| `lookup_device` | `search_term`, `limit` |
+| `search_orange_book` | `drug_name` |
+| `get_therapeutic_equivalents` | `drug_name` |
+| `get_patent_exclusivity` | `nda_number` |
+| `analyze_patent_cliff` | `drug_name` |
+| `search_purple_book` | `drug_name` |
+| `get_biosimilar_interchangeability` | `reference_product` |
+
+### Other tools
+
+These tools take arguments directly. Use `tools/list` for the full schema. A dash means that the schema has no required fields.
+
+| Tool | Required fields |
+| --- | --- |
+| `resolve_drug` | `query` |
+| `get_label_sections` | `drug_name` |
+| `compare_labels` | `drugs` |
+| `summarise_adverse_events` | `drug_name` |
+| `get_approval_history` | — |
+
+## Tool details
 
 All six tools are read-only (`readOnlyHint: true`) and return compact JSON with execution metadata. The five focused research tools also include a structured `provenance` block.
 
@@ -143,7 +191,7 @@ When `search_type` is `"adverse_events"`, `fda_info` compiles structured filter 
 
 If you pass an adverse-event filter to another `search_type` or to an Orange/Purple Book method, the server rejects the request with a validation error instead of silently ignoring the filter.
 
-## OpenFDA Query Syntax
+## openFDA query syntax
 
 Use standard spaces around `AND`, `OR`, and `TO` in `search_term`. Do not write `+AND+`, `+OR+`, or `+TO+`, because the server URL-encodes the `search` parameter automatically. Enclose multi-word phrases in double quotes so that openFDA matches the full phrase.
 
@@ -179,7 +227,7 @@ Use standard spaces around `AND`, `OR`, and `TO` in `search_term`. Do not write 
 }
 ```
 
-## Orange Book and Purple Book Behavior
+## How the Orange Book and Purple Book work
 
 The server downloads the official FDA Orange Book ZIP archive and the monthly FDA Purple Book CSV file on first local query, builds a local SQLite database (`data/orange-purple-book.db`) atomically, and refreshes the database after 30 days.
 
@@ -189,7 +237,7 @@ The server downloads the official FDA Orange Book ZIP archive and the monthly FD
 
 For schema and architecture details, read [Orange and Purple Book implementation guide](docs/orange-purple-book-implementation.md) and [Orange and Purple Book database schema](docs/orange-purple-book-schema.md).
 
-## Development and Testing
+## Development and testing
 
 ```bash
 npm run typecheck   # Run TypeScript type checking
